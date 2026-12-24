@@ -1,6 +1,6 @@
 # Neural Cortex Sidecar
 
-`dsh-bionic-memory` 2.0.0 的可选本地神经召回、神经直觉与睡眠巩固伴生服务。它不保存档案；SQLite 与文件系统仍是记忆的唯一事实来源。这个服务对传统粗排结果做轻量神经重排，接收来自再巩固的增量训练样本，在 `/dream` 期间执行 NREM 训练与 REM 隐空间碰撞，并用独立的 64 维全局潜状态提供感情/语感直觉和本能打分。
+`dsh-bionic-memory` 2.0.1 的可选本地神经召回、神经直觉与睡眠巩固伴生服务。它不保存档案；SQLite 与文件系统仍是记忆的唯一事实来源。这个服务对传统粗排结果做轻量神经重排，接收来自再巩固的增量训练样本，在 `/dream` 期间执行 NREM 训练与 REM 隐空间碰撞，并用独立的 64 维全局潜状态提供感情/语感直觉和本能打分。
 
 模型是可自扩张的微型 MoE（**ExpandableMicroMoE**）：一个轻量主干，加上最多 4 个按需生长、可剪枝的微型专家分支。它不依赖重型大模型，权重、回滚快照与回放样本只存在于运行时 cortex 目录。
 
@@ -45,6 +45,8 @@ npm run cortex:stop
 ```
 
 等价命令为 `node scripts/neural-cortex.mjs <doctor|start|status|stop> [--cortex-dir <dir>] [--host <ip>] [--port <port>] [--python <path>] [--json]`。未传 `--port` 时读 `BIONIC_CORTEX_PORT`、`<dataDir>/config.json` 可选 `neuralCortex.endpoint`，最后回退 18765。`start` 以 detached/隐藏窗口后台启动 `server.py`，PID/日志仅写入 `<cortex-dir>/neural-cortex.pid` 与 `neural-cortex.log`；`/health` 必须包含 `ok===true`、`feature_dim===392` 与 `intuition` 子对象才认定为 neural-cortex，避免误认端口上的无关服务。`doctor` 完全只读：不创建目录、SQLite 或表，只报告 Python/依赖、端口/健康、权重与状态完整性及 pending/held 计数；`status` 返回召回/直觉版本、冷启动、分支数和日志路径。
+
+以上 CLI 现在与 Host 的 `lib/neural-supervisor.js` 共用实现。v2.0.1 起插件会在 Host 生命周期中自动静默 `ensureRunning()`：并发触发单飞合并，在线外部服务直接 `external` 复用，缺失环境只探测一次进入 `env_unavailable`，`managed` 子进程意外退出由心跳指数退避重启（默认最多 3 次），`dispose` 只停自己 owner-token 匹配的 PID。环境变量 `BIONIC_NO_AUTO_START=1` 可关闭自动托管；`npm run cortex:*` 仍可手动诊断或启停，手动启动的服务不带 Host owner token，Host 退出不会杀它。Python 候选（含 Windows `py -3`）会先经 `sys.executable` 解析并缓存为真实解释器路径再用于后续进程启动。5 分钟心跳可在空闲时调用 `engine.runMicroNap()`：只做神经 NREM 巩固（冷启动破冰或日常 idle 巩固），不调用主模型、不写梦境或日记；与 `/dream` 共享互斥锁。
 
 也可以前台直接启动（便于调试）：
 
@@ -395,6 +397,7 @@ node test/neural-governance-smoke.mjs
 node test/neural-intuition-smoke.mjs
 node test/v1-upgrade-smoke.mjs
 node test/neural-ops-smoke.mjs
+node test/neural-autonomic-smoke.mjs
 ```
 
-`test_model.py` 覆盖零破坏扩张、跨结构回滚、分支上限与剪枝、自动扩张/遥测、分支 EMA 落盘、REM 确定性/无自匹配/192 维原始相似度、replay 回滚、HTTP 契约与冷启动；`test_intuition.py`（共 6 个）覆盖 GRU 跨步/重启/dry-run、mask 多任务训练与 target weights、版本快照/replay、回滚保留 latent、sleep decay 与复用主输入投影、HTTP 契约与非法输入。Node 端到端测试覆盖真实服务的 `/rerank`、`/train`、`/rem-dream`、`/intuition/step`、`/intuition/train`、`/intuition/sleep`、`/intuition/rollback`、`/expand`、`/prune`、`/rollback`、停服降级、回归质量闸、held 样本、惰性直觉提示与 Top-K、回归自动回滚、`/evolve rollback-intuition`、提案去重与显式审批/回滚。`v1-upgrade-smoke` 验证 v1.3.4 目录启动只读、新 schema 补齐与无服务降级；`neural-ops-smoke` 验证运维脚本生命周期、严格只读 doctor、held 清理命令、locale 对齐与客户端语法。端到端测试默认寻找 `neural-cortex/.venv` 的解释器，也可用 `NEURAL_CORTEX_PYTHON` 指定。所有测试只使用系统临时目录，并在结束后清理；不会读取或写入真实的 `~/.dsh/bionic-soul` 数据。
+`test_model.py` 覆盖零破坏扩张、跨结构回滚、分支上限与剪枝、自动扩张/遥测、分支 EMA 落盘、REM 确定性/无自匹配/192 维原始相似度、replay 回滚、HTTP 契约与冷启动；`test_intuition.py`（共 6 个）覆盖 GRU 跨步/重启/dry-run、mask 多任务训练与 target weights、版本快照/replay、回滚保留 latent、sleep decay 与复用主输入投影、HTTP 契约与非法输入。Node 端到端测试覆盖真实服务的 `/rerank`、`/train`、`/rem-dream`、`/intuition/step`、`/intuition/train`、`/intuition/sleep`、`/intuition/rollback`、`/expand`、`/prune`、`/rollback`、停服降级、回归质量闸、held 样本、惰性直觉提示与 Top-K、回归自动回滚、`/evolve rollback-intuition`、提案去重与显式审批/回滚。`v1-upgrade-smoke` 验证 v1.3.4 目录启动只读、新 schema 补齐与无服务降级；`neural-ops-smoke` 验证运维脚本生命周期、严格只读 doctor、held 清理命令、locale 对齐与客户端语法；`neural-autonomic-smoke` 覆盖 Host 单飞托管、owner-token 处置、external 复用、env_unavailable 一次性降级、心跳退避重启、真实微睡眠冷启动与回滚、旧 Tier 0 哈希与脱敏 status。端到端测试默认寻找 `neural-cortex/.venv` 的解释器，也可用 `NEURAL_CORTEX_PYTHON` 指定。所有测试只使用系统临时目录，并在结束后清理；不会读取或写入真实的 `~/.dsh/bionic-soul` 数据。

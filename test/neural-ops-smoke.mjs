@@ -505,7 +505,7 @@ async function main() {
     );
     const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
     check(
-      pkg.version === '2.0.0'
+      pkg.version === '2.0.1'
         && pkg.scripts?.['cortex:start'] === 'node scripts/neural-cortex.mjs start'
         && pkg.scripts?.['cortex:stop'] === 'node scripts/neural-cortex.mjs stop'
         && pkg.scripts?.['cortex:status'] === 'node scripts/neural-cortex.mjs status'

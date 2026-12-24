@@ -21,6 +21,7 @@ import { recordAssistantMessage, recordToolExchange, visibleAssistantText } from
 import { BionicMemoryEngine } from './lib/engine.js';
 import { createLlmHost } from './lib/llm.js';
 import { MySchedule } from './lib/schedule.js';
+import { NeuralSupervisor, parseEndpointParts } from './lib/neural-supervisor.js';
 import { openStore } from './lib/store.js';
 import {
   SOUL_ROOT,
@@ -45,7 +46,7 @@ const CONTEXT_SECTION = 'bionic-memory:memory-context';
 const AUTONOMOUS_SECTION = 'bionic-memory:autonomous-tick';
 const IDENTITY_SECTION = 'bionic-memory:companion-identity';
 const METABOLISM_CONTEXT = 'bionic-memory:context-metabolism';
-const BUILD = 'bionic-2.0.0';
+const BUILD = 'bionic-2.0.1';
 
 /** Shared `/evolve` dispatcher; also exported for the ops smoke test. */
 export async function executeEvolveCommand(meta, rawInput = '') {
@@ -161,6 +162,7 @@ export function apply(ctx, rawConfig) {
   const buffers = new Map();
 
   let engine = null;
+  let supervisor = null;
   let disposed = false;
   let bootPromise = null;
   let stopScheduler = null;
@@ -169,6 +171,7 @@ export function apply(ctx, rawConfig) {
   let lastSleepKey = '';
   const proactiveTicks = new Map();
   const proactiveRuns = new Map();
+  const activeTurns = new Set();
   const AUTONOMOUS_MARKER = '[bionic-autonomous-tick:';
   let modeEngaged = false;
   const presetSuspended = new Set();
@@ -268,6 +271,45 @@ export function apply(ctx, rawConfig) {
     return SOUL_ROOT;
   }
 
+  function getSupervisor() {
+    if (supervisor) return supervisor;
+    if (disposed) return null;
+    const dataDir = resolveDataDir();
+    const endpoint = parseEndpointParts(
+      config.neuralCortex?.endpoint || '',
+      { host: '127.0.0.1', port: 18765 },
+    );
+    try {
+      supervisor = new NeuralSupervisor({
+        // heartbeatTickMs is the shared Host cadence used for backoff timing.
+        config: { ...config.neuralCortex, heartbeatTickMs: config.heartbeatTickMs },
+        dataDir,
+        cortexDir: soulPaths(dataDir).cortex,
+        host: endpoint.host,
+        port: endpoint.port || 18765,
+        python: '',
+        logger,
+        env: process.env,
+        onHealthy: async () => {
+          if (engine) await engine.syncNeuralHealth();
+        },
+      });
+    } catch (error) {
+      logger?.warn?.(`[bionic-memory] neural supervisor init failed: ${error?.message || error}`);
+      supervisor = null;
+    }
+    return supervisor;
+  }
+
+  function kickSupervisor() {
+    const current = getSupervisor();
+    if (!current) return null;
+    void current.ensureRunning().catch((error) => {
+      logger?.warn?.(`[bionic-memory] neural supervisor ensure failed: ${error?.message || error}`);
+    });
+    return current;
+  }
+
   // -------------------------------------------------------- preset diagnostics
 
   async function presetDiagnostics() {
@@ -328,6 +370,14 @@ export function apply(ctx, rawConfig) {
       } catch {
         /* ignore */
       }
+      activeTurns.clear();
+      if (supervisor) {
+        try {
+          await supervisor.dispose();
+        } catch (error) {
+          logger?.warn?.(`[bionic-memory] neural supervisor dispose failed: ${error?.message || error}`);
+        }
+      }
       for (const buffer of buffers.values()) {
         if (buffer.timer) clearTimeout(buffer.timer);
       }
@@ -373,11 +423,19 @@ export function apply(ctx, rawConfig) {
         llmRuntime,
       });
       created.init();
+      const activeSupervisor = getSupervisor();
+      created.setNeuralSupervisor(activeSupervisor);
+      for (const id of activeTurns) created.noteTurnStart(id);
       engine = created;
       logger?.info?.(
         `[bionic-memory] engine ready (${store.kind}) at ${dataDir} (cortex ${paths.dbFile}); activation=${config.activation}`,
       );
       if (!disposed && modeEngaged) stopScheduler = startScheduler(created);
+      if (activeSupervisor && ['managed', 'external'].includes(activeSupervisor.state().mode)) {
+        void created.syncNeuralHealth().catch((error) => {
+          logger?.debug?.(`[bionic-memory] initial neural health sync skipped: ${error?.message || error}`);
+        });
+      }
       return created;
     })().catch((error) => {
       bootPromise = null;
@@ -485,6 +543,7 @@ export function apply(ctx, rawConfig) {
     // in other modes must not wake or observe the memory system.
     if (isActiveFor(agent)) {
       modeEngaged = true;
+      kickSupervisor();
       void getEngine()
         .then((current) => {
           if (!disposed && !stopScheduler) stopScheduler = startScheduler(current);
@@ -663,6 +722,7 @@ export function apply(ctx, rawConfig) {
       }
       presetSuspended.delete(sid);
       modeEngaged = true;
+      kickSupervisor();
       try {
         const agent = ctx.agents.list().find((candidate) => String(candidate.id) === String(sessionId));
         if (agent) registerAgentContext(agent);
@@ -875,6 +935,13 @@ export function apply(ctx, rawConfig) {
       logger?.warn?.(`[bionic-memory] context observer failed: ${error?.message || error}`);
     }
     const id = String(session.id);
+    if (event.type === 'turn/start') {
+      activeTurns.add(id);
+      engine?.noteTurnStart(id);
+    } else if (event.type === 'turn/end') {
+      activeTurns.delete(id);
+      engine?.noteTurnEnd(id);
+    }
     const buffer = sessionBuffer(session);
 
     if (event.type === 'turn/start') {
@@ -974,6 +1041,8 @@ export function apply(ctx, rawConfig) {
     () =>
       ctx.on('session/disposed', (session) => {
         const id = String(session.id);
+        activeTurns.delete(id);
+        engine?.noteTurnEnd(id);
         void flushSession(id, buffers.get(id)?.turn).finally(() => buffers.delete(id));
       }),
     'bionic-memory: session disposal',
@@ -1124,6 +1193,22 @@ export function apply(ctx, rawConfig) {
           if (targetId) proactiveRuns.delete(targetId);
           schedule.mark(entry.id, 'pending', { error: String(error?.message || error) });
         }
+      }
+
+      // Autonomic housekeeping uses the same five-minute heartbeat: first let
+      // the Host-owned supervisor heal a managed service, then let the engine
+      // take a quiet neural-only micro nap when no turn and no dream is active.
+      try {
+        const currentSupervisor = getSupervisor();
+        if (currentSupervisor) await currentSupervisor.heartbeat(now);
+        const activeAgents = (ctx.agents?.list?.() || []).filter((agent) => isActiveFor(agent));
+        if (engine && activeAgents.length && config.neuralCortex?.autoMicroNap !== false) {
+          const userTurnActive =
+            activeTurns.size > 0 || activeAgents.some((agent) => agent.status === 'running');
+          await engine.runMicroNap({ now, userTurnActive });
+        }
+      } catch (error) {
+        logger?.warn?.(`[bionic-memory] autonomic heartbeat step failed: ${error?.message || error}`);
       }
 
       // Night fallback: long user inactivity + her sleep hour. This is a habit,
@@ -1525,7 +1610,7 @@ export function apply(ctx, rawConfig) {
   const toolDisposer = ctx.tools.register({
     name: 'bionic_memory',
     description:
-      'Bionic memory engine, available only in the Bionic Memory Mode. Inspect the cross-session memory state, recall memories, store a manual memory, run a NREM/REM dream, confirm an inferred memory, read the cached dream narrative, or forget. The preset_status action is a global diagnostic and does not touch memory.',
+      'Bionic memory engine, available only in the Bionic Memory Mode. Use status for a read-only, plain-language felt sense of memory and intuition; recall memories, store a manual memory, run a NREM/REM dream, confirm an inferred memory, read the cached dream narrative, or forget. The preset_status action is a global diagnostic and does not touch memory.',
     parameters: {
       type: 'object',
       properties: {
@@ -1533,7 +1618,7 @@ export function apply(ctx, rawConfig) {
           type: 'string',
           enum: ['status', 'recall', 'remember', 'dream', 'forget', 'resolve_curiosity', 'last_dream', 'confirm', 'preset_status', 'preset_health'],
           description:
-            'status: dashboard summary; recall: search memories; remember: store a manual memory; dream: run NREM+REM now; forget: fade memories; resolve_curiosity: close a curiosity hook; last_dream: read the cached full dream only when the user explicitly asks about it; confirm: promote an inferred memory to user-stated; preset_status: full preset declaration diagnostic (global); preset_health: concise preset composition health (global).',
+            'status: read-only, plain-language sense of whether memory and intuition feel awake, current mood/tendencies, settling fragments and recent dream afterglow (no paths or commands); recall: search memories; remember: store a manual memory; dream: run NREM+REM now; forget: fade memories; resolve_curiosity: close a curiosity hook; last_dream: read the cached full dream only when the user explicitly asks about it; confirm: promote an inferred memory to user-stated; preset_status: full preset declaration diagnostic (global); preset_health: concise preset composition health (global).',
         },
         query: { type: 'string', description: 'Recall query for action=recall.' },
         text: {
@@ -1604,24 +1689,37 @@ export function apply(ctx, rawConfig) {
       try {
         current = await getEngine();
       } catch (error) {
+        if (action === 'status') {
+          return {
+            success: false,
+            state: '纯笔记模式',
+            summary: '此刻我还说不上来自己的感受，只能先安静地靠着笔记与回忆。',
+            recall: { state: '仍靠笔记与回忆' },
+            intuition: { state: '安静休养', tendencies: [], branches: 0 },
+            mood: '平静',
+            dream_afterglow: null,
+            settling_memories: 0,
+          };
+        }
         return { success: false, error: `记忆引擎不可用：${error?.message || error}` };
       }
       const sessionId = String(execution?.agent?.id || 'manual');
 
       if (action === 'status') {
-        const state = current.state(sessionId);
-        return {
-          success: true,
-          build: BUILD,
-          backend: state.backend,
-          data_dir: state.data_dir,
-          stats: state.stats,
-          sources: state.sources,
-          mood: state.scratchpad.mood,
-          dream_afterglow: state.scratchpad.dream_afterglow,
-          active_sessions: state.active_sessions,
-          summary: current.summaryText(sessionId),
-        };
+        try {
+          return { success: true, ...current.neuralSomaticStatus(sessionId) };
+        } catch {
+          return {
+            success: false,
+            state: '纯笔记模式',
+            summary: '此刻我还说不上来自己的感受，只能先安静地靠着笔记与回忆。',
+            recall: { state: '仍靠笔记与回忆' },
+            intuition: { state: '安静休养', tendencies: [], branches: 0 },
+            mood: '平静',
+            dream_afterglow: null,
+            settling_memories: 0,
+          };
+        }
       }
 
       if (action === 'recall') {
@@ -2110,6 +2208,11 @@ export function apply(ctx, rawConfig) {
   } catch (error) {
     logger?.debug?.(`[bionic-memory] service provide skipped: ${error?.message || error}`);
   }
+
+  // Host lifecycle only: plugin startup schedules one non-blocking ensure.
+  // engine.init() never calls the supervisor, so isolated engine tests cannot
+  // spawn a real Python process.
+  kickSupervisor();
 
   logger?.info?.(`[bionic-memory] plugin mounted; activation=${config.activation}, preset=${config.presetId}`);
 }

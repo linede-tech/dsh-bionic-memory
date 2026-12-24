@@ -1,6 +1,6 @@
 # 全局记忆与身份初始化说明
 
-适用版本：`dsh-bionic-memory@2.0.0`
+适用版本：`dsh-bionic-memory@2.0.1`
 
 全局根目录：
 
@@ -18,11 +18,12 @@ C:\Users\<you>\.dsh\bionic-soul\
 
 项目不内置预设角色：没有默认名字、性别、关系、人格或“小溯”。身份由用户首次初始化写入 `config.json`；初始化前系统只注入中性的 `<companion_setup>`，客户端显示已配置的头像但不显示名字。
 
-## v2.0 双轨分工与 v1.3.4 无损升级
+## v2.0 双轨分工、v2.0.1 自主托管与无损升级
 
 - **笔记档案库（事实源）**：SQLite 四层记忆 + 原话 FTS5、文本本能/语感/梦境、家底目录、生命日记。即使没有 Python、没有 `.venv`、没有启动神经服务也完整可用；所有记忆相关命令保持纯笔记路径，不报红。
-- **神经皮层（可选增强）**：`neural-cortex` 本地服务只做召回重排、REM 隐空间碰撞/分支治理与潜意识直觉。启动 `npm run cortex:doctor` / `npm run cortex:start` 即可；未启动时为中性灰「笔记模式 / Notes Mode」，不阻塞对话和 `/dream`，不会改写旧资产。
+- **神经皮层（自主托管）**：`neural-cortex` 本地服务只做召回重排、REM 隐空间碰撞/分支治理与潜意识直觉。v2.0.1 起 Host 启动/进入永续模式会在后台 `ensureRunning()`（单飞、不阻塞首轮），`managed` 服务由心跳保活退避，已在线外部服务标 `external` 且退出不杀；`BIONIC_NO_AUTO_START=1` 可关闭。Python/依赖缺失只探测一次并静默「笔记模式 / Notes Mode」；5 分钟心跳会在空闲且无对话 turn、无梦时 `runMicroNap()` 自动破冰或日常巩固，不调用主模型、不写梦境/日记。`npm run cortex:*` CLI 仍可用于显式诊断与启停。
 - **从 1.3.4 升级**：直接更新 bundle 并重启/重载即可，不需迁移目录。启动阶段对已有 `config.json`、`procedural_skills.md`、`emergent_voice.json`、`scratchpad.json`、旧梦境 Markdown 与 Tier 0 **只读**；只在 SQLite 内幂等补齐新神经缓冲表和 `dreams.neural_rem` 列（旧记录默认空）。旧情景、FTS5 原话、旧梦境读取与 v1.3.4 同步 API 均保持兼容。是否安装 Python 是可选项，不影响纯笔记使用。
+- **老用户自主神经边界**：绝不覆盖磁盘上的旧 Tier 0。旧用户载入后，动态闪回上下文会额外注入 2 行压缩 `<autonomic_boundary>`（连同标签 ≤120 字），提醒模型记忆/直觉/睡眠由宿主自主运行，不要读源码、查进程或执行启停；新初始化用户从新版 `prompt-template.md` 得到完整的静态「自主神经边界」章节。`bionic_memory { action: "status" }` 只返回自然语言体感摘要，绝不暴露路径、端口、PID、脚本名或命令。
 
 ## 1. 什么时候初始化
 

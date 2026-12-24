@@ -146,7 +146,7 @@ plugin_manager install_bundle <本目录>
 | `/voice status` | 熟稔度、语感与传染词 |
 | `/evolve ...` | 元认知进化状态、触发、回滚、审批代码或神经分支提案；`/evolve rollback-neural` 回滚最近神经权重，`/evolve rollback-intuition` 回滚最近直觉权重，`/evolve clear-held [recall\|intuition\|all] [--release]` 删除或释放被隔离神经样本 |
 | `/context ...` | 上下文水位、解钉、手动图钉 |
-| `bionic_memory` | 记忆状态/检索/手动记忆/做梦/遗忘/确认/梦境缓存 |
+| `bionic_memory` | `status` 只读体感摘要（活跃 / 苏醒热身中 / 纯笔记模式，不含路径、端口、PID 或命令）；检索/手动记忆/做梦/遗忘/确认/梦境缓存 |
 | `write_journal_entry` | 只记真正不想忘的瞬间，不写流水账 |
 | `read_my_journal` | 按需翻阅日记与卷宗 |
 | `dig_up_exact_words` | 从 `verbatim_vault` 精准翻旧账 |
@@ -185,6 +185,13 @@ plugin_manager install_bundle <本目录>
 {
   "enabled": true,
   "endpoint": "http://127.0.0.1:18765",
+  "autoStart": true,
+  "autoKeepAlive": true,
+  "maxRestartAttempts": 3,
+  "autoMicroNap": true,
+  "microNapIdleMinutes": 5,
+  "idleConsolidateMinutes": 45,
+  "idleConsolidateMinBatch": 6,
   "timeoutMs": 80,
   "blendWeight": 0.7,
   "trainTimeoutMs": 15000,
@@ -210,6 +217,16 @@ plugin_manager install_bundle <本目录>
 ```
 
 `timeoutMs` 是单次 `/rerank` 的总预算；连续失败 3 次后客户端静默熔断 30 秒。训练与 REM 碰撞使用独立的 `trainTimeoutMs` / `dreamTimeoutMs`，偶发超时不会把在线重排熔断器打开；连接拒绝仍可作为服务下线的共享信号。`weights_version === 0`（或只扩张未训练）时，服务端返回 `cold_start: true`，Node 侧把本次有效融合权重降为 0，保持原版排序但仍记录召回快照和正负训练样本；首次 `/train` 成功后（版本 >= 1）才按 `blendWeight` 融合。
+
+## 自主神经托管与微睡眠（v2.0.1）
+
+Host 插件启动及进入永续记忆模式时会在后台调用共享的 `NeuralSupervisor.ensureRunning()`。并发触发共享同一个 `startPromise`，不会竞态启动两个进程；`/health` 已在线时标记为 `external` 并复用，不接管外部 PID。离线时通过 `python -c "import sys; print(sys.executable)"` 解析并缓存真实解释器路径（不把 `py.exe` 当作目标进程），再以 detached、隐藏窗口方式启动；PID 文件带本实例随机 owner token，`dispose()` 只终止 token 与 PID 均匹配的托管进程，外部服务始终不被杀。设置 `BIONIC_NO_AUTO_START=1` 可完全关闭 Host 自启。
+
+如果本机没有 Python、Python 版本低于 3.10 或缺少 `torch/fastapi/uvicorn`，只探测并记录一次，状态固定为 `env_unavailable` 并静默进入「笔记模式」，随后心跳不再重试或刷日志。处于 `managed` 且开启 `autoKeepAlive` 时，5 分钟心跳检测到子进程意外退出会按指数退避重启；最多 `maxRestartAttempts` 次，耗尽后 `mode:"stopped"` 并降级为笔记模式。`external` 不会被自动重启或杀死。`GET /state` 的 `neural_cortex.supervisor` 暴露 `mode`（`managed/external/disabled/env_unavailable/stopped`）、`restarts`、尝试次数、owned PID、下次重试时间等；引擎自身仍不会 `init()` 自动拉起服务。
+
+同一个 5 分钟心跳在无活跃 turn、无梦境、无其它微睡眠时调用 `engine.runMicroNap()`：仍处在冷启动的模块在空闲 `microNapIdleMinutes` 且召回/直觉分别达到各自 `minTrainBatch` 后只巩固 cold 模块；两模块皆热后，空闲 `idleConsolidateMinutes` 且任一 pending 达 `idleConsolidateMinBatch` 时做日常巩固。它只调用现有神经 NREM 质量闸（含 replay 回归自动回滚与 held 样本隔离），**不调用主模型、不写梦境/日记、不发主动消息**；结果写入 `telemetry.json` 的 `neural.micro_naps`（`source:"micro_nap"`）和 `neural_cortex.last_micro_nap`，冷启动解除后的下一轮自动按 `blendWeight` 生效。微睡眠与 `/dream` 共享内存互斥锁，绝不允许并发 `/train`。
+
+`bionic_memory { action: "status" }` 已改为只读语义体感：只返回 `state`（`活跃 / 苏醒热身中 / 纯笔记模式`）、自然语言 `summary`、召回与直觉状态、直觉倾向与分支数、当前情绪、梦境余韵与待沉淀片段概数；不返回构建号、后端、数据目录、统计对象或路径。旧 v2.0.0 用户无需重建 Tier 0：磁盘文件绝不覆盖，`renderEphemeral`/`renderEphemeralWithNeural` 统一附带 2 行、连同 XML 标签不超过 120 字的 `<autonomic_boundary>` 提醒；新初始化目录的 `prompt-template.md` 另有更完整的「自主神经边界」章节，切断翻源码/查进程的反射。
 
 ## 神经伴生服务与睡眠巩固（v2.0）
 
@@ -253,12 +270,12 @@ npm run cortex:stop
 
 被质量闸拒绝的召回/直觉样本保留 `consumed_at=0` 并写入 `held_at`、`held_reason`，默认不再进入自动训练。`/evolve status` 会显示「隔离神经样本：召回 N 条 · 直觉 N 条」，数量非零时提示处理命令；`GET /state` 的 `neural_cortex.held_recall_samples` / `held_intuition_samples` 同步暴露计数。`/evolve clear-held --release`（范围可为 `recall` / `intuition` / `all`）把 `held_at` 与 `held_reason` 清零、让样本回到待训练队列，下一次 `/dream` 重试；不带 `--release` 则永久删除对应隔离样本。`/init` 追加神经皮层在线/冷启动/笔记模式概览；`/memory` 追加当前召回模式（例如「神经融合生效中，权重 0.7」或「冷启动/降级，使用传统召回」）。
 
-### 从 v1.3.4 无损升级到 2.0.0
+### 从 v1.3.4 / v2.0.0 无损升级到 2.0.1
 
 1. 先备份默认目录（可选但推荐）；直接用新版 bundle 覆盖代码后重启/重载，不需要删数据目录。
 2. v1.3.4 的 `config.json`（即使没有 `neuralCortex`）、`procedural_skills.md`、`emergent_voice.json`、`scratchpad.json` 与旧梦境 Markdown **启动前后字节不变**；boot 只读，不会重写、迁移或重新序列化已有用户资产。
 3. 首次打开 SQLite 才会幂等创建 `neural_training_buffer` / `neural_intuition_buffer`，并给 `dreams` 补 `neural_rem` 列（默认空）；旧情景、`verbatim_vault`（FTS5）与旧梦境原文完整保留。
-4. **不安装 Python、没有 `.venv`、或没有启动神经服务都完全可用**：所有记忆/梦境/命令走纯笔记档案路径，UI 顶部显示中性灰「笔记模式 / Notes Mode」，不会报红。想启用神经增强时再按上面安装依赖并运行 `npm run cortex:doctor && npm run cortex:start`。
+4. **不安装 Python、没有 `.venv`、或没有启动神经服务都完全可用**：所有记忆/梦境/命令走纯笔记档案路径，UI 顶部显示中性灰「笔记模式 / Notes Mode」，不会报红；缺失环境只探测一次并静默 `env_unavailable`。安装依赖后 Host 会自动静默拉起（`BIONIC_NO_AUTO_START=1` 可关闭），也可用 `npm run cortex:doctor` / `cortex:start` 手动诊断或预启动。
 5. 原 v1.3.4 同步 API（`recall`、`renderContext`、`renderEphemeral`）与旧测试断言保持兼容；新逻辑仅通过显式异步路径、可选服务与独立遥测接入。
 
 `config.json` 同时保存用户亲自设定的身份：
@@ -307,6 +324,7 @@ node test/neural-governance-smoke.mjs
 node test/neural-intuition-smoke.mjs
 node test/v1-upgrade-smoke.mjs
 node test/neural-ops-smoke.mjs
+node test/neural-autonomic-smoke.mjs
 
 # 神经伴生服务自身单测（需先安装 neural-cortex 依赖）
 neural-cortex\.venv\Scripts\python.exe -m unittest discover -s neural-cortex\tests -p "test_*.py" -v
@@ -326,4 +344,4 @@ neural-cortex\.venv\Scripts\python.exe -m unittest discover -s neural-cortex\tes
 
 ## 版本
 
-当前包版本为 `2.0.0`。v2.0 神经记忆三步（NREM/REM 神经巩固、隐空间碰撞与分支进化治理、全局神经直觉/语感）与第四步收官（轻量 UI、双语、运维脚本、held 清理、启动只读升级验收）均已完成。变更摘要见 [CHANGELOG.md](CHANGELOG.md)，专项协议与 API 见 [neural-cortex/README.md](neural-cortex/README.md)。
+当前包版本为 `2.0.1`。在 v2.0.0 神经记忆三步与第四步收官之上，v2.0.1 把神经皮层升级为 Host 全自动托管的自主神经：静默拉起、单飞防重、心跳保活退避、外部服务无所有权复用、空闲微睡眠 NREM 破冰、缺失环境一次降级、Tier 0 存量运行时边界注入，以及 `bionic_memory status` 的脱敏体感摘要。变更摘要见 [CHANGELOG.md](CHANGELOG.md)，专项协议与 API 见 [neural-cortex/README.md](neural-cortex/README.md)。
