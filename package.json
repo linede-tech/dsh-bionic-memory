@@ -1,6 +1,6 @@
 {
   "name": "@local/dsh-bionic-memory",
-  "version": "1.3.4",
+  "version": "2.0.0",
   "private": true,
   "license": "MIT",
   "type": "module",
@@ -18,13 +18,25 @@
     "prompt-template.md",
     "README.md",
     "LICENSE",
+    "CHANGELOG.md",
     "lib",
+    "scripts",
+    "neural-cortex/*.py",
+    "neural-cortex/README.md",
+    "neural-cortex/requirements.txt",
+    "neural-cortex/tests/*.py",
     "locale",
     "assets",
     "samples",
     "docs",
     "icon.svg"
   ],
+  "scripts": {
+    "cortex:start": "node scripts/neural-cortex.mjs start",
+    "cortex:stop": "node scripts/neural-cortex.mjs stop",
+    "cortex:status": "node scripts/neural-cortex.mjs status",
+    "cortex:doctor": "node scripts/neural-cortex.mjs doctor"
+  },
   "keywords": [
     "dsh",
     "dsh-plugin",

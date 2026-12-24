@@ -138,6 +138,60 @@ window.__ModuleLoader__.load({
       voiceNoMoments: '还没有足够清晰的共鸣瞬间',
       voiceHint: '全部来自你们真实的交流；没有外部台词本。每晚 /dream 后会冻结进 Tier 1。',
       voiceLevel: '阶段',
+      neuralCortex: '神经皮层',
+      neuralOnline: '在线',
+      neuralColdStart: '冷启动',
+      neuralNotesMode: '笔记模式',
+      neuralColdHint: '积累几轮真实对话，再执行 /dream 激活直觉。',
+      neuralNotesHint: '神经服务未连接，继续使用本地笔记与档案。',
+      neuralRecallVersion: '召回',
+      neuralIntuitionVersion: '直觉',
+      neuralMoodBase: '基础情绪',
+      neuralMoodEffective: '神经融合心情',
+      neuralCuriosity: '好奇',
+      neuralSleepiness: '困倦',
+      neuralLatentActivity: '潜状态活跃度',
+      neuralPendingSamples: '待训练样本',
+      neuralTendencies: '最近直觉倾向',
+      neuralNoTendency: '还没有清晰的直觉倾向',
+      neuralWarmup: '直觉正在热身：继续对话，下次 /dream 可能激活它。',
+      neuralTendencyGentle: '语气柔和一点',
+      neuralTendencyDirect: '先说结论，更直接',
+      neuralTendencyCurious: '顺着好奇心多延伸一点',
+      neuralTendencyRest: '说短一些，留一点休息',
+      neuralTendencyWarm: '先接住感受',
+      neuralTendencyPlayful: '放松一点，可以带点玩笑',
+      neuralTendencySerious: '认真直接，不抢梗',
+      neuralTendencyMirror: '顺着对方的用词和节奏',
+      neuralRemTitle: '神经碰撞 / Neural REM',
+      neuralRemRaw: '原始相似度',
+      neuralRemLatent: '隐空间相似度',
+      neuralRemBranch: '唤醒分支',
+      neuralRemTrunk: '主干',
+      neuralNremStatus: 'NREM 巩固',
+      neuralStatusTrained: '已训练',
+      neuralStatusRolledBack: '已回滚',
+      neuralStatusSkipped: '已跳过',
+      neuralStatusFailed: '失败/降级',
+      neuralMoeOverview: '神经分支概览',
+      neuralTrunkOnly: '主干单通道',
+      neuralGateMean: '门控均值',
+      neuralSilentDays: '静默天数',
+      neuralHeldHint: '有隔离神经样本，运行 /evolve status 查看',
+      neuralProposalHint: '有神经进化提案待审，运行 /evolve status 查看',
+      cmdEvolveUsage: '用法：/evolve status、/evolve trigger、/evolve rollback、/evolve rollback-neural、/evolve rollback-intuition、/evolve clear-held [recall|intuition|all] [--release]、/evolve approve [提案ID]。',
+      cmdEvolveHeldSummary: '隔离神经样本：召回 {recall} 条 · 直觉 {intuition} 条',
+      cmdEvolveHeldHint: '处理隔离样本：/evolve clear-held [recall|intuition|all] [--release]（默认删除，--release 释放回待训练队列）',
+      cmdEvolveClearHeldDeleted: '已删除隔离神经样本：召回 {recall} 条 · 直觉 {intuition} 条。',
+      cmdEvolveClearHeldReleased: '已释放隔离神经样本：召回 {recall} 条 · 直觉 {intuition} 条。它们已回到待训练队列，下次 /dream 会重试。',
+      cmdEvolveClearHeldEmpty: '没有需要处理的隔离神经样本（范围：{scope}）。',
+      cmdEvolveClearHeldUsage: '用法：/evolve clear-held [recall|intuition|all] [--release]（默认删除隔离样本，--release 释放回待训练队列）。',
+      cmdInitNeuralOnline: '神经皮层：在线（召回 v{recall} / 直觉 v{intuition}）',
+      cmdInitNeuralCold: '神经皮层：冷启动（召回 v{recall} / 直觉 v{intuition}；积累对话并执行 /dream 后激活）',
+      cmdInitNeuralNotes: '神经皮层：笔记模式（神经服务未连接，继续使用本地笔记与档案）',
+      cmdMemoryRecallNeural: '召回：神经融合生效中，权重 {weight}',
+      cmdMemoryRecallCold: '召回：冷启动，使用传统召回（待 /dream 训练）',
+      cmdMemoryRecallDegraded: '召回：神经服务降级或未启用，使用传统召回（笔记模式）',
     };
 
     const en = {
@@ -273,6 +327,60 @@ window.__ModuleLoader__.load({
       voiceNoMoments: 'No clear resonance moment yet',
       voiceHint: 'All grown from your real conversations; no canned lines. Frozen into Tier 1 after /dream.',
       voiceLevel: 'stage',
+      neuralCortex: 'Neural cortex',
+      neuralOnline: 'Online',
+      neuralColdStart: 'Cold start',
+      neuralNotesMode: 'Notes Mode',
+      neuralColdHint: 'Keep chatting, then run /dream to wake the intuition.',
+      neuralNotesHint: 'Neural service is not connected; local notes and archives stay available.',
+      neuralRecallVersion: 'Recall',
+      neuralIntuitionVersion: 'Intuition',
+      neuralMoodBase: 'Baseline mood',
+      neuralMoodEffective: 'Neural-blended mood',
+      neuralCuriosity: 'Curiosity',
+      neuralSleepiness: 'Sleepiness',
+      neuralLatentActivity: 'Latent activity',
+      neuralPendingSamples: 'Pending samples',
+      neuralTendencies: 'Recent intuition',
+      neuralNoTendency: 'No clear intuition tendency yet',
+      neuralWarmup: 'Intuition is warming up: keep chatting, and the next /dream may wake it.',
+      neuralTendencyGentle: 'a gentler tone',
+      neuralTendencyDirect: 'lead with the conclusion',
+      neuralTendencyCurious: 'follow curiosity a little further',
+      neuralTendencyRest: 'keep it shorter and restful',
+      neuralTendencyWarm: 'acknowledge the feeling first',
+      neuralTendencyPlayful: 'relax a little, a light joke is welcome',
+      neuralTendencySerious: 'stay earnest and direct',
+      neuralTendencyMirror: 'mirror their words and rhythm',
+      neuralRemTitle: 'Neural REM',
+      neuralRemRaw: 'Raw similarity',
+      neuralRemLatent: 'Latent similarity',
+      neuralRemBranch: 'Awake branch',
+      neuralRemTrunk: 'Trunk',
+      neuralNremStatus: 'NREM consolidation',
+      neuralStatusTrained: 'trained',
+      neuralStatusRolledBack: 'rolled back',
+      neuralStatusSkipped: 'skipped',
+      neuralStatusFailed: 'failed / degraded',
+      neuralMoeOverview: 'Micro-MoE branches',
+      neuralTrunkOnly: 'Trunk only',
+      neuralGateMean: 'Avg gate',
+      neuralSilentDays: 'Days quiet',
+      neuralHeldHint: 'Quarantined neural samples present — run /evolve status',
+      neuralProposalHint: 'Neural proposals pending — run /evolve status',
+      cmdEvolveUsage: 'Usage: /evolve status | trigger | rollback | rollback-neural | rollback-intuition | clear-held [recall|intuition|all] [--release] | approve [proposal ID]',
+      cmdEvolveHeldSummary: 'Quarantined neural samples: recall {recall} · intuition {intuition}',
+      cmdEvolveHeldHint: 'Clear quarantined samples: /evolve clear-held [recall|intuition|all] [--release] (delete by default; --release returns them to the training queue)',
+      cmdEvolveClearHeldDeleted: 'Deleted quarantined neural samples: recall {recall} · intuition {intuition}.',
+      cmdEvolveClearHeldReleased: 'Released quarantined neural samples: recall {recall} · intuition {intuition}. They are back in the training queue for the next /dream.',
+      cmdEvolveClearHeldEmpty: 'No quarantined neural samples to handle (scope: {scope}).',
+      cmdEvolveClearHeldUsage: 'Usage: /evolve clear-held [recall|intuition|all] [--release] (delete by default; --release returns samples to the training queue)',
+      cmdInitNeuralOnline: 'Neural cortex: online (recall v{recall} / intuition v{intuition})',
+      cmdInitNeuralCold: 'Neural cortex: cold start (recall v{recall} / intuition v{intuition}; chat, then run /dream)',
+      cmdInitNeuralNotes: 'Neural cortex: Notes Mode (neural service offline; local notes and archives stay available)',
+      cmdMemoryRecallNeural: 'Recall: neural blend active, weight {weight}',
+      cmdMemoryRecallCold: 'Recall: cold start, using legacy recall (waiting for /dream training)',
+      cmdMemoryRecallDegraded: 'Recall: neural service degraded or disabled, using legacy recall (Notes Mode)',
     };
 
     const CSS = `
@@ -344,6 +452,11 @@ window.__ModuleLoader__.load({
 .bionic-legend { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; font-size: 10.5px; color: var(--dsw-alias-label-secondary); }
 .bionic-dot { width: 7px; height: 7px; border-radius: 999px; display: inline-block; margin-right: 4px; }
 .bionic-empty { padding: 26px 10px; text-align: center; color: var(--dsw-alias-label-secondary); font-size: 12px; }
+.bionic-neural-bar { padding: 7px 14px; border-bottom: 1px solid var(--dsw-alias-border-l1); background: var(--dsw-alias-bg-layer-1); }
+.bionic-neural-dot { width: 7px; height: 7px; border-radius: 999px; display: inline-block; background: currentColor; opacity: .8; flex: none; }
+.bionic-neural-online .bionic-neural-dot-online { color: var(--dsw-alias-state-success-primary); }
+.bionic-neural-cold .bionic-neural-dot-cold { color: var(--dsw-alias-state-warn-primary); }
+.bionic-neural-notes .bionic-neural-dot-notes { color: var(--dsw-alias-label-secondary); opacity: .55; }
 `;
 
     function makeT(ctx) {
@@ -367,10 +480,13 @@ window.__ModuleLoader__.load({
       }, [ctx]);
     }
 
-    function useBionicData(active, intervalMs) {
+    let bionicDataRequestSeq = 0;
+
+    function useBionicData(active, intervalMs, sessionKey = '') {
       const [data, setData] = React.useState(null);
       const [error, setError] = React.useState('');
       const load = React.useCallback(async () => {
+        const ticket = ++bionicDataRequestSeq;
         try {
           const response = await fetch('/dsh-bionic-memory/state', {
             headers: { accept: 'application/json' },
@@ -378,19 +494,112 @@ window.__ModuleLoader__.load({
           });
           const body = await response.json().catch(() => ({ ok: false, error: `HTTP ${response.status}` }));
           if (!response.ok || body.ok === false) throw new Error(body.error || `HTTP ${response.status}`);
+          if (ticket !== bionicDataRequestSeq) return;
           setData(body);
           setError('');
         } catch (err) {
+          if (ticket !== bionicDataRequestSeq) return;
           setError(String(err?.message || err));
         }
       }, []);
       React.useEffect(() => {
+        bionicDataRequestSeq += 1;
+        setData(null);
+        setError('');
         if (!active) return undefined;
-        load();
+        void load();
         const id = setInterval(load, intervalMs || 15000);
-        return () => clearInterval(id);
-      }, [active, intervalMs, load]);
+        return () => {
+          bionicDataRequestSeq += 1;
+          clearInterval(id);
+        };
+      }, [active, intervalMs, sessionKey, load]);
       return { data, error, setError, load };
+    }
+
+    function useBionicSessionGate() {
+      const [gate, setGate] = React.useState({ sessionId: '', enabled: false });
+      React.useEffect(() => {
+        if (typeof document === 'undefined' || typeof MutationObserver === 'undefined') return undefined;
+        let disposed = false;
+        let timer = null;
+        let frame = null;
+        let epoch = 0;
+        let visibleSession = '';
+        let checkedSession = '';
+        const readSession = () => {
+          const elements = Array.from(document.querySelectorAll('[data-conversation-session]'));
+          const visible = elements.find((el) => {
+            if (!el.isConnected) return false;
+            const style = window.getComputedStyle(el);
+            if (style.display === 'none' || style.visibility === 'hidden') return false;
+            const rect = el.getClientRects()[0];
+            return Boolean(rect && rect.width > 0 && rect.height > 0);
+          });
+          return visible ? String(visible.getAttribute('data-conversation-session') || '') : '';
+        };
+        const check = async (force = false) => {
+          if (disposed) return;
+          const sid = readSession();
+          if (sid !== visibleSession) {
+            visibleSession = sid;
+            checkedSession = '';
+            setGate((previous) => (previous.sessionId === sid ? previous : { sessionId: sid, enabled: false }));
+          }
+          if (!sid || (!force && checkedSession === sid)) return;
+          checkedSession = sid;
+          const ticket = ++epoch;
+          try {
+            const response = await fetch(`/dsh-bionic-memory/identity?session_id=${encodeURIComponent(sid)}`, {
+              headers: { accept: 'application/json' },
+              cache: 'no-store',
+            });
+            const body = await response.json().catch(() => ({ ok: false, enabled: false }));
+            if (disposed || ticket !== epoch || readSession() !== sid) return;
+            const enabled = Boolean(response.ok && body?.ok !== false && body?.enabled === true);
+            setGate((previous) =>
+              previous.sessionId === sid && previous.enabled === enabled
+                ? previous
+                : { sessionId: sid, enabled },
+            );
+          } catch {
+            if (disposed || ticket !== epoch) return;
+            setGate((previous) => (previous.sessionId === sid ? { sessionId: sid, enabled: false } : previous));
+          }
+        };
+        const schedule = () => {
+          if (disposed || timer || frame) return;
+          if (typeof requestAnimationFrame === 'function') {
+            frame = requestAnimationFrame(() => {
+              frame = null;
+              void check(false);
+            });
+          } else {
+            timer = setTimeout(() => {
+              timer = null;
+              void check(false);
+            }, 30);
+          }
+        };
+        const observer = new MutationObserver(schedule);
+        observer.observe(document.body, {
+          childList: true,
+          subtree: true,
+          attributes: true,
+          attributeFilter: ['data-conversation-session', 'style', 'class', 'hidden'],
+        });
+        void check(true);
+        const poll = setInterval(() => void check(true), 5000);
+        return () => {
+          disposed = true;
+          epoch += 1;
+          if (timer) clearTimeout(timer);
+          if (frame !== null && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(frame);
+          clearInterval(poll);
+          observer.disconnect();
+        };
+      }, []);
+      return gate;
     }
 
     async function postJson(path, body) {
@@ -482,22 +691,246 @@ window.__ModuleLoader__.load({
       return h('div', { className: 'bionic-empty' }, text);
     }
 
+    function neuralIsOnline(cortex) {
+      return Boolean(cortex && cortex.enabled !== false && cortex.state === 'online');
+    }
+
+    function neuralIsCold(cortex) {
+      if (!neuralIsOnline(cortex)) return false;
+      const intuition = cortex.intuition || {};
+      return cortex.cold_start === true
+        || (intuition.enabled !== false && intuition.cold_start === true);
+    }
+
+    function neuralVersion(value) {
+      const number = Number(value);
+      return Number.isInteger(number) && number >= 0 ? `v${number}` : 'v0';
+    }
+
+    function NeuralStatusBar({ data, t }) {
+      const cortex = data?.neural_cortex;
+      if (!cortex) return null;
+      const online = neuralIsOnline(cortex);
+      const cold = neuralIsCold(cortex);
+      const intuition = cortex.intuition || {};
+      const stateLabel = online ? (cold ? t('neuralColdStart') : t('neuralOnline')) : t('neuralNotesMode');
+      const hint = online ? (cold ? t('neuralColdHint') : '') : t('neuralNotesHint');
+      return h(
+        'div',
+        { className: `bionic-neural-bar bionic-neural-${online ? (cold ? 'cold' : 'online') : 'notes'}`, role: 'status' },
+        h(
+          'div',
+          { className: 'bionic-row', style: { flexWrap: 'wrap', gap: 5 } },
+          h('span', { className: `bionic-neural-dot bionic-neural-dot-${online ? (cold ? 'cold' : 'online') : 'notes'}` }),
+          h('span', { className: 'bionic-label' }, t('neuralCortex')),
+          h('span', { className: 'bionic-chip' }, stateLabel),
+          online
+            ? h(
+                'span',
+                { className: 'bionic-muted' },
+                `${t('neuralRecallVersion')} ${neuralVersion(cortex.last_weights_version)} · ${t('neuralIntuitionVersion')} ${
+                  intuition.enabled === false ? '—' : neuralVersion(intuition.weights_version)
+                }`,
+              )
+            : null,
+        ),
+        hint ? h('div', { className: 'bionic-muted', style: { marginTop: 4 } }, hint) : null,
+      );
+    }
+
+    function neuralTendencies(intuition, t) {
+      const step = intuition?.last_step;
+      if (!step) return [];
+      const affect = step.affect || {};
+      const voice = step.voice || {};
+      const labels = new Set();
+      if (Number(affect.valence) <= -0.35) labels.add('neuralTendencyGentle');
+      if (Number(affect.arousal) >= 0.65) labels.add('neuralTendencyDirect');
+      if (Number(affect.curiosity) >= 0.65) labels.add('neuralTendencyCurious');
+      if (Number(affect.sleepiness) >= 0.65) labels.add('neuralTendencyRest');
+      if (Number(voice.directness) >= 0.65) labels.add('neuralTendencyDirect');
+      if (Number(voice.warmth) >= 0.65) labels.add('neuralTendencyWarm');
+      if (Number(voice.playfulness) >= 0.65) labels.add('neuralTendencyPlayful');
+      else if (Number(voice.playfulness) <= 0.35) labels.add('neuralTendencySerious');
+      if (Number(voice.mirroring) >= 0.65) labels.add('neuralTendencyMirror');
+      return Array.from(labels).slice(0, 4).map((key) => t(key));
+    }
+
+    function NeuralIntuitionCard({ data, t }) {
+      const cortex = data?.neural_cortex;
+      const intuition = cortex?.intuition;
+      if (!intuition) return null;
+      const online = neuralIsOnline(cortex);
+      const cold = neuralIsCold(cortex);
+      const pending = Number(intuition.pending_training_samples) || 0;
+      const latent = Number(intuition.latent_norm);
+      const tendencies = online && !cold ? neuralTendencies(intuition, t) : [];
+      return h(
+        Card,
+        {
+          label: t('neuralCortex'),
+          extra: h('span', { className: 'bionic-chip' }, `${t('neuralPendingSamples')} ${pending}`),
+        },
+        cold ? h('div', { className: 'bionic-muted' }, t('neuralWarmup')) : null,
+        Number.isFinite(latent)
+          ? h(
+              'div',
+              { style: { marginTop: 6 } },
+              h('div', { className: 'bionic-label' }, `${t('neuralLatentActivity')} ${latent.toFixed(2)}`),
+              h(Bar, { value: Math.min(1, Math.abs(latent) / 4) }),
+            )
+          : null,
+        online && !cold
+          ? h(
+              'div',
+              { style: { marginTop: 8 } },
+              h('div', { className: 'bionic-label' }, t('neuralTendencies')),
+              tendencies.length
+                ? h(
+                    'div',
+                    { className: 'bionic-row', style: { flexWrap: 'wrap', gap: 4, marginTop: 4 } },
+                    tendencies.map((label) => h('span', { key: label, className: 'bionic-tag' }, label)),
+                  )
+                : h('div', { className: 'bionic-muted', style: { marginTop: 3 } }, t('neuralNoTendency')),
+            )
+          : null,
+      );
+    }
+
+    function neuralConsolidationLabel(status, t) {
+      if (!status) return '—';
+      if (status === 'trained') return t('neuralStatusTrained');
+      if (status === 'rolled_back') return t('neuralStatusRolledBack');
+      if (status === 'skipped') return t('neuralStatusSkipped');
+      return t('neuralStatusFailed');
+    }
+
+    function NeuralRemDetails({ dream, t }) {
+      const rem = dream?.neural_rem;
+      const pairs = Array.isArray(rem?.pairs) ? rem.pairs : [];
+      if (!pairs.length) return null;
+      const recallStatus = dream.nrem?.neural_consolidation?.status;
+      const intuitionStatus = dream.nrem?.intuition_consolidation?.status;
+      return h(
+        'details',
+        { className: 'bionic-details', style: { marginTop: 8 } },
+        h('summary', null, `${t('neuralRemTitle')} · ${pairs.length}`),
+        h(
+          'div',
+          { className: 'bionic-muted', style: { marginTop: 5 } },
+          `${t('neuralNremStatus')}：`,
+          h('span', { className: 'bionic-tag' }, neuralConsolidationLabel(recallStatus, t)),
+          intuitionStatus
+            ? h('span', { className: 'bionic-tag', style: { marginLeft: 5 } }, `${t('neuralIntuitionVersion')} ${neuralConsolidationLabel(intuitionStatus, t)}`)
+            : null,
+        ),
+        pairs.map((pair, index) =>
+          h(
+            'div',
+            { key: `${dream.id}-rem-${index}`, className: 'bionic-card bionic-card-soft', style: { marginTop: 6, padding: '7px 8px' } },
+            h(
+              'div',
+              { className: 'bionic-value' },
+              `${pair.seed_summary || pair.seed_id || '—'} × ${pair.collided_summary || pair.collided_id || '—'}`,
+            ),
+            h(
+              'div',
+              { className: 'bionic-muted', style: { marginTop: 4 } },
+              `${t('neuralRemRaw')} ${Math.round((Number(pair.raw_cosine_similarity) || 0) * 100)}% · ${t('neuralRemLatent')} ${Math.round((Number(pair.latent_similarity) || 0) * 100)}%`,
+            ),
+            h(
+              'div',
+              { className: 'bionic-muted', style: { marginTop: 4 } },
+              `${t('neuralRemBranch')}：`,
+              h(
+                'span',
+                { className: 'bionic-tag' },
+                pair.dominant_branch && pair.dominant_branch !== 'trunk'
+                  ? String(pair.dominant_branch)
+                  : t('neuralRemTrunk'),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    function NeuralMoeOverview({ data, t }) {
+      const cortex = data?.neural_cortex;
+      if (!cortex) return null;
+      const branches = Array.isArray(cortex.branches) ? cortex.branches : [];
+      const now = Number(data.generated_at) || Date.now();
+      const pendingProposals = Number(cortex.pending_neural_proposals) || 0;
+      const held = (Number(cortex.held_recall_samples) || 0) + (Number(cortex.held_intuition_samples) || 0);
+      return h(
+        Card,
+        { label: t('neuralMoeOverview') },
+        branches.length
+          ? h(
+              'div',
+              { className: 'bionic-row', style: { flexWrap: 'wrap', gap: 4, marginTop: 4 } },
+              h('span', { className: 'bionic-chip bionic-chip-open' }, `trunk · ${t('neuralGateMean')} 100%`),
+              branches.map((branch) => {
+                const lastActive = Number(branch.last_active_at) * 1000;
+                const quietDays = lastActive > 0 ? Math.max(0, (now - lastActive) / 86400000) : 0;
+                return h(
+                  'span',
+                  { key: String(branch.id), className: 'bionic-chip' },
+                  `${String(branch.id)} · ${Math.round((Number(branch.avg_gate_weight) || 0) * 100)}% · ${quietDays.toFixed(1)} ${t('neuralSilentDays')}`,
+                );
+              }),
+            )
+          : h('div', { className: 'bionic-value' }, t('neuralTrunkOnly')),
+        pendingProposals
+          ? h('div', { className: 'bionic-muted', style: { marginTop: 7 } }, `${t('neuralProposalHint')} (${pendingProposals})`)
+          : null,
+        held
+          ? h('div', { className: 'bionic-muted', style: { marginTop: 4 } }, `${t('neuralHeldHint')} (${held})`)
+          : null,
+      );
+    }
+
     function ScratchpadTab({ data, t }) {
       const scratchpad = data.scratchpad || {};
       const mood = scratchpad.mood || {};
       const stats = data.stats || {};
+      const cortex = data.neural_cortex || {};
+      const intuition = cortex.intuition || null;
+      const effective = intuition?.effective_mood
+        && neuralIsOnline(cortex)
+        && !neuralIsCold(cortex)
+        ? intuition.effective_mood
+        : null;
       return h(
         'div',
         null,
         h(
           Card,
-          { label: t('mood'), extra: h('span', { className: 'bionic-chip' }, `${Math.round((mood.valence || 0) * 100)} / ${Math.round((mood.arousal || 0) * 100)}`) },
+          { label: effective ? t('neuralMoodBase') : t('mood'), extra: h('span', { className: 'bionic-chip' }, `${Math.round((mood.valence || 0) * 100)} / ${Math.round((mood.arousal || 0) * 100)}`) },
           h('div', { className: 'bionic-value' }, mood.label || t('unknown')),
           h('div', { className: 'bionic-label', style: { marginTop: 8 } }, t('valence')),
           h(Bar, { value: (Number(mood.valence) + 1) / 2 }),
           h('div', { className: 'bionic-label', style: { marginTop: 8 } }, t('arousal')),
           h(Bar, { value: Number(mood.arousal) || 0 }),
         ),
+        effective
+          ? h(
+              Card,
+              { label: t('neuralMoodEffective'), extra: h('span', { className: 'bionic-chip' }, `${Math.round((effective.valence || 0) * 100)} / ${Math.round((effective.arousal || 0) * 100)}`), soft: true },
+              h('div', { className: 'bionic-value' }, effective.label || t('unknown')),
+              h('div', { className: 'bionic-label', style: { marginTop: 8 } }, t('valence')),
+              h(Bar, { value: (Number(effective.valence) + 1) / 2 }),
+              h('div', { className: 'bionic-label', style: { marginTop: 8 } }, t('arousal')),
+              h(Bar, { value: Number(effective.arousal) || 0 }),
+              h(
+                'div',
+                { className: 'bionic-row', style: { flexWrap: 'wrap', gap: 4, marginTop: 7 } },
+                h('span', { className: 'bionic-chip' }, `${t('neuralCuriosity')} ${Math.round((Number(effective.curiosity) || 0) * 100)}%`),
+                h('span', { className: 'bionic-chip' }, `${t('neuralSleepiness')} ${Math.round((Number(effective.sleepiness) || 0) * 100)}%`),
+              ),
+            )
+          : null,
+        h(NeuralIntuitionCard, { data, t }),
         h(
           Card,
           { label: t('dreamAfterglow'), extra: h('span', { className: 'bionic-chip' }, fmtTime(scratchpad.dream_at) || t('never')) },
@@ -984,6 +1417,7 @@ window.__ModuleLoader__.load({
                   h('span', { className: 'bionic-tag' }, `${t('purged')} ${dream.nrem?.purged ?? 0}`),
                   h('span', { className: 'bionic-tag' }, `${t('batch')} ${dream.nrem?.batch === 'llm' ? 'LLM' : '2-stage'}`),
                 ),
+                h(NeuralRemDetails, { dream, t }),
                 (dream.samples || []).length
                   ? h(
                       'details',
@@ -1006,7 +1440,9 @@ window.__ModuleLoader__.load({
 
     function GraphTab({ data, t }) {
       const graph = data.graph || { nodes: [], edges: [] };
-      if (!graph.nodes.length) return h(Empty, { text: t('noGraph') });
+      if (!graph.nodes.length) {
+        return h('div', null, h(NeuralMoeOverview, { data, t }), h(Empty, { text: t('noGraph') }));
+      }
       const nodes = graph.nodes.slice(0, 24);
       const index = new Map(nodes.map((node, position) => [node.id, position]));
       const cx = 170;
@@ -1033,6 +1469,7 @@ window.__ModuleLoader__.load({
       return h(
         'div',
         null,
+        h(NeuralMoeOverview, { data, t }),
         h(
           'svg',
           { viewBox: '0 0 340 240', className: 'bionic-svg', role: 'img', 'aria-label': t('graph') },
@@ -1197,6 +1634,7 @@ window.__ModuleLoader__.load({
           ),
           h('button', { className: 'bionic-icon-btn', onClick: onClose, 'aria-label': t('close'), title: t('close') }, '×'),
         ),
+        data ? h(NeuralStatusBar, { data, t }) : null,
         h(
           'div',
           { className: 'bionic-tabs', role: 'tablist' },
@@ -1258,8 +1696,14 @@ window.__ModuleLoader__.load({
 
     function BrainOverlay({ ctx, t }) {
       const [open, setOpen] = React.useState(false);
-      const { data, error, load } = useBionicData(true, 15000);
+      const gate = useBionicSessionGate();
+      const active = Boolean(gate.sessionId && gate.enabled);
+      const { data, error, load } = useBionicData(active, 15000, gate.sessionId);
+      React.useEffect(() => {
+        setOpen(false);
+      }, [gate.sessionId, active]);
       const close = React.useCallback(() => setOpen(false), []);
+      if (!active) return null;
       const episodes = data?.stats?.episodes ?? 0;
       return h(
         'div',

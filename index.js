@@ -45,7 +45,96 @@ const CONTEXT_SECTION = 'bionic-memory:memory-context';
 const AUTONOMOUS_SECTION = 'bionic-memory:autonomous-tick';
 const IDENTITY_SECTION = 'bionic-memory:companion-identity';
 const METABOLISM_CONTEXT = 'bionic-memory:context-metabolism';
-const BUILD = 'bionic-1.3.4';
+const BUILD = 'bionic-2.0.0';
+
+/** Shared `/evolve` dispatcher; also exported for the ops smoke test. */
+export async function executeEvolveCommand(meta, rawInput = '') {
+  if (!meta) {
+    return { kind: 'error', text: '元认知进化引擎未初始化（需要 metaEvolutionEnabled 与插件目录）。' };
+  }
+  const raw = String(rawInput || '').trim();
+  const [head, ...tail] = raw.split(/\s+/);
+  const action = (head || 'status').toLowerCase();
+  try {
+    if (action === 'status') {
+      return { kind: 'success', text: meta.statusText() };
+    }
+    if (action === 'trigger') {
+      const result = await meta.runCycle({
+        force: true,
+        trigger: 'manual',
+        reason: '用户通过 /evolve trigger 强制反思',
+      });
+      const lines = [
+        '【元认知进化 · 强制反思】',
+        result.summary,
+        result.tier1?.changed ? `Tier 1：${result.tier1.summary}` : 'Tier 1：参数保持稳定',
+        result.tier2?.changed ? `Tier 2：${result.tier2.summary}` : 'Tier 2：提示词保持稳定',
+        result.tier3?.changed
+          ? `Tier 3：${result.tier3.summary}\n提案已写入 proposals/，使用 /evolve approve 审阅。`
+          : 'Tier 3：本轮没有代码提案',
+      ];
+      return { kind: 'success', text: lines.filter(Boolean).join('\n') };
+    }
+    if (action === 'rollback') {
+      const result = await meta.rollbackLast();
+      return result.ok
+        ? { kind: 'success', text: `已回退：${result.record?.summary || '上一次进化'}` }
+        : { kind: 'error', text: result.error || '回退失败' };
+    }
+    if (action === 'rollback-neural') {
+      const result = await meta.rollbackNeural();
+      return result.ok
+        ? { kind: 'success', text: `${result.summary || '已回滚神经权重'}（已记入 neural_history）` }
+        : { kind: 'error', text: result.error || '神经权重回滚失败' };
+    }
+    if (action === 'rollback-intuition') {
+      const result = await meta.rollbackIntuition();
+      return result.ok
+        ? { kind: 'success', text: `${result.summary || '已回滚神经直觉权重'}（已记入 neural_history）` }
+        : { kind: 'error', text: result.error || '神经直觉权重回滚失败' };
+    }
+    if (action === 'clear-held') {
+      const scopes = tail.filter((token) => !token.startsWith('--')).map((token) => token.toLowerCase());
+      const flags = tail.filter((token) => token.startsWith('--')).map((token) => token.toLowerCase());
+      if (
+        scopes.length > 1
+        || scopes.some((token) => !['recall', 'intuition', 'all'].includes(token))
+        || flags.some((token) => token !== '--release')
+      ) {
+        return {
+          kind: 'error',
+          text: '用法：`/evolve clear-held [recall|intuition|all] [--release]`（默认删除隔离样本，--release 释放回待训练队列）。',
+        };
+      }
+      const scope = scopes[0] || 'all';
+      const release = flags.includes('--release');
+      const result = meta.clearHeldSamples({ scope, mode: release ? 'release' : 'delete' });
+      if (!result.ok) return { kind: 'error', text: result.error || '隔离样本处理失败' };
+      if (!result.total) {
+        return { kind: 'success', text: `没有需要处理的隔离神经样本（范围：${scope}）。` };
+      }
+      const verb = release ? '已释放' : '已删除';
+      const tailText = release ? '它们已回到待训练队列，下次 /dream 会重试。' : '';
+      return {
+        kind: 'success',
+        text: `${verb}隔离神经样本：召回 ${result.recall} 条 · 直觉 ${result.intuition} 条。${tailText}`,
+      };
+    }
+    if (action === 'approve') {
+      const result = await meta.approveProposal(tail.join(' ').trim());
+      return result.ok
+        ? { kind: 'success', text: result.summary || '提案已执行。' }
+        : { kind: 'error', text: `审批执行失败：${result.error || '未知错误'}${result.rolledBack ? '（已自动回滚）' : ''}` };
+    }
+    return {
+      kind: 'error',
+      text: '用法：`/evolve status`、`/evolve trigger`、`/evolve rollback`、`/evolve rollback-neural`、`/evolve rollback-intuition`、`/evolve clear-held [recall|intuition|all] [--release]`、`/evolve approve [提案ID]`。',
+    };
+  } catch (error) {
+    return { kind: 'error', text: `进化操作失败：${error?.message || error}` };
+  }
+}
 
 export function apply(ctx, rawConfig) {
   const config = normalizeConfig(rawConfig);
@@ -665,7 +754,12 @@ export function apply(ctx, rawConfig) {
         ) {
           const latest = decision.messages[decision.messages.length - 1];
           const query = textOfContent(latest?.content) || '';
-          const ephemeral = current.renderEphemeral({ session_id: String(payload.agent.id), query });
+          const ephemeral = await current.renderEphemeralWithNeural({
+            session_id: String(payload.agent.id),
+            query,
+            turn: payload.turn || 0,
+            userAt: Number(latest?.time) || 0,
+          });
           if (ephemeral) {
             const flashback = {
               id: randomUUID(),
@@ -1079,7 +1173,7 @@ export function apply(ctx, rawConfig) {
         const raw = String(invocation?.rawInput || '').trim();
         if (raw.toLowerCase().startsWith('recall')) {
           const query = raw.slice(6).trim();
-          const memories = current.recall(query, { limit: 8 });
+          const memories = await current.recallWithNeural(query, { limit: 8 });
           if (!memories.length) return { kind: 'success', text: '记忆里没有找到相关的片段。' };
           const lines = memories.map((episode) => {
             const { band } = current.bandOf(episode);
@@ -1181,8 +1275,10 @@ export function apply(ctx, rawConfig) {
   commandDisposers.push(
     ctx.commands.register({
       name: 'evolve',
-      description: '元认知进化：查看遥测与参数、立即反思、回退或审批代码提案',
-      input: { hint: '<status | trigger | rollback | approve [提案ID]>' },
+      description: '元认知进化：查看遥测与神经状态、立即反思、回退、清理隔离样本或审批代码/神经分支提案',
+      input: {
+        hint: '<status | trigger | rollback | rollback-neural | rollback-intuition | clear-held [recall|intuition|all] [--release] | approve [提案ID]>',
+      },
       handler: async (invocation) => {
         if (!isActiveFor(invocation?.agent)) {
           return { kind: 'error', text: '永续记忆模式专用指令：请切换到「永续记忆模式」后再使用。' };
@@ -1197,49 +1293,7 @@ export function apply(ctx, rawConfig) {
         if (!meta) {
           return { kind: 'error', text: '元认知进化引擎未初始化（需要 metaEvolutionEnabled 与插件目录）。' };
         }
-        const raw = String(invocation?.rawInput || '').trim();
-        const [head, ...tail] = raw.split(/\s+/);
-        const action = (head || 'status').toLowerCase();
-        try {
-          if (action === 'status') {
-            return { kind: 'success', text: meta.statusText() };
-          }
-          if (action === 'trigger') {
-            const result = await meta.runCycle({
-              force: true,
-              trigger: 'manual',
-              reason: '用户通过 /evolve trigger 强制反思',
-            });
-            const lines = [
-              '【元认知进化 · 强制反思】',
-              result.summary,
-              result.tier1?.changed ? `Tier 1：${result.tier1.summary}` : 'Tier 1：参数保持稳定',
-              result.tier2?.changed ? `Tier 2：${result.tier2.summary}` : 'Tier 2：提示词保持稳定',
-              result.tier3?.changed
-                ? `Tier 3：${result.tier3.summary}\n提案已写入 proposals/，使用 /evolve approve 审阅。`
-                : 'Tier 3：本轮没有代码提案',
-            ];
-            return { kind: 'success', text: commandText(lines) };
-          }
-          if (action === 'rollback') {
-            const result = await meta.rollbackLast();
-            return result.ok
-              ? { kind: 'success', text: `已回退：${result.record?.summary || '上一次进化'}` }
-              : { kind: 'error', text: result.error || '回退失败' };
-          }
-          if (action === 'approve') {
-            const result = await meta.approveProposal(tail.join(' ').trim());
-            return result.ok
-              ? { kind: 'success', text: result.summary || '代码提案已合入。' }
-              : { kind: 'error', text: `合入失败：${result.error || '未知错误'}` };
-          }
-          return {
-            kind: 'error',
-            text: '用法：`/evolve status`、`/evolve trigger`、`/evolve rollback`、`/evolve approve [提案ID]`。',
-          };
-        } catch (error) {
-          return { kind: 'error', text: `进化操作失败：${error?.message || error}` };
-        }
+        return executeEvolveCommand(meta, invocation?.rawInput || '');
       },
     }),
   );
@@ -1386,6 +1440,7 @@ export function apply(ctx, rawConfig) {
           return { kind: 'error', text: `记忆引擎不可用：${error?.message || error}` };
         }
         const config = readVisualConfig(current.dataDir);
+        const neuralOverview = current.neuralOverviewText(current.state());
         if (config.initialized) {
           return {
             kind: 'success',
@@ -1393,6 +1448,7 @@ export function apply(ctx, rawConfig) {
               `已初始化：${config.name || '（未命名）'}`,
               `称呼用户：${config.user_name || '未设定'}`,
               `关系：${config.relationship || '未设定'}`,
+              neuralOverview,
               '想调整时直接对我说「把你名字改成…」或「以后叫我…」，我会调用 initialize_companion。',
             ].join('\n'),
           };
@@ -1404,6 +1460,7 @@ export function apply(ctx, rawConfig) {
             '「初始化：你的名字叫……，叫我……，我们像……一样相处。」',
             '想给我头像的话，再说「换个头像：图片路径」即可。',
             '也可以直接回答：1) 你的名字 2) 怎么称呼你 3) 想要的关系/相处方式 4) 可选头像。',
+            neuralOverview,
           ].join('\n'),
         };
       },
@@ -1569,7 +1626,7 @@ export function apply(ctx, rawConfig) {
 
       if (action === 'recall') {
         const query = String(args?.query || '');
-        const memories = current.recall(query, { limit: 8 });
+        const memories = await current.recallWithNeural(query, { limit: 8 });
         return {
           success: true,
           query,

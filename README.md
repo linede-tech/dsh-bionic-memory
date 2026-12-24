@@ -62,6 +62,14 @@ plugin_manager install_bundle <本目录>
 ```text
 ~/.dsh/bionic-soul/
 ├── cortex/memory_cortex.sqlite   左脑：SQLite（WAL）
+├── cortex/neural_weights.pt      神经重排权重与自描述拓扑（首次训练/扩张后出现）
+├── cortex/neural_snapshots/      可回滚的历史权重与拓扑快照
+├── cortex/neural_replay.jsonl    Experience Replay 样本
+├── cortex/neural_state.json      神经权重版本清单
+├── cortex/intuition_weights.pt   全局潜意识直觉网络（64 维潜状态、感情/语感/本能头）
+├── cortex/intuition_snapshots/   直觉权重回滚快照（独立于召回模型）
+├── cortex/intuition_replay.jsonl 直觉 Experience Replay（最多 256 条）
+├── cortex/intuition_state.json   直觉权重版本、潜状态与训练计数
 ├── soul/
 │   ├── scratchpad.json           情绪 / 梦余韵 / 好奇心
 │   ├── emergent_voice.json       语感与熟稔度
@@ -105,6 +113,7 @@ plugin_manager install_bundle <本目录>
 
 ## 核心机制
 
+- **双轨分工（v2.0）**：**笔记档案库**（SQLite + 文本档案 + 四层记忆）是唯一事实来源，不装 Python 也完整可用；**神经皮层**是可选本地增强，只负责召回重排、REM 碰撞/分支治理与潜意识直觉。神经服务未启用、未启动、超时或损坏时一律静默退回 **Notes Mode / 笔记模式**，不会阻断对话、做梦、记忆读写或覆盖旧资产。
 - **左脑 SQLite**：`episodic_memories`（事实）、`agent_hypotheses`（推测池）、`compressed_schemas`、`memory_edges`；`verbatim_vault` 用 FTS5 永久保存原话。
 - **四层记忆**：潜意识白板 → 情景记忆 → 压缩习惯 → If-Then 本能；按艾宾浩斯曲线从 raw → summary → impression 衰减。
 - **情景只记对话**：只保存用户消息与最后一轮可见回复；思考过程、工具调用与工具结果不进入情景、原话冷库或语感训练。
@@ -115,6 +124,8 @@ plugin_manager install_bundle <本目录>
 - **家底目录**：每天一行；漏梦的过去日会查原话冷库，补成 `[已聊/未眠补录]` 或 `[已聊/已眠补录]`，真空白才写 `[空白]`。
 - **原话冷库**：衰减只从向量池移除 raw，原文永久留在 `verbatim_vault`；可按关键词 + 日期 + 前后轮数翻旧账。
 - **再巩固**：被动召回不续命；只有本轮输出显式提到或工具调阅才强化，每轮最多 2 条、单条 24 小时内最多 1 次。
+- **神经记忆（v2.0）**：可选本地 `neural-cortex` 对传统粗筛做轻量神经重排；Trunk 加最多 4 个可治理的微型专家分支（ExpandableMicroMoE）。`/dream` 会自动做 NREM 神经训练与质量验收（回放 Loss 恶化则回滚并隔离样本），再用隐空间碰撞素材驱动 REM 梦境；服务关闭/超时/报错时无感退回原流程。
+- **神经直觉（v2.0 第三步）**：全局单一 64 维潜状态在轮次间经 GRU 演进；从真实下一轮用户反应学习带 mask 的 affect / voice 弱标签和本能反馈。冷启动不改写原上下文；训练后只在异步临时区加入最多 3 条自然语言软提示和 Top-K 本能焦点，并融合视觉心情。不重写 Tier 1、scratchpad 或用户资产。
 - **语感养成**：语言镜像、传染词、熟稔度、睡眠期第一人称复盘；不注入例句。
 - **自主脉搏**：TA 可给自己定 `silent_task` / `proactive_message` / `go_to_sleep` 闹钟；插件每 5 分钟检查，到点拉起自主回合。
 - **专属形象**：初始化完成后，聊天里才显示用户设定的头像与名字；心情切换光效；头像可随时替换。
@@ -133,7 +144,7 @@ plugin_manager install_bundle <本目录>
 | `/init` | 查看身份初始化状态，或获取首次引导 |
 | `/avatar [路径\|URL\|data:...]` | 查看或替换头像（初始化后显示） |
 | `/voice status` | 熟稔度、语感与传染词 |
-| `/evolve ...` | 元认知进化状态、触发、回滚、审批 |
+| `/evolve ...` | 元认知进化状态、触发、回滚、审批代码或神经分支提案；`/evolve rollback-neural` 回滚最近神经权重，`/evolve rollback-intuition` 回滚最近直觉权重，`/evolve clear-held [recall\|intuition\|all] [--release]` 删除或释放被隔离神经样本 |
 | `/context ...` | 上下文水位、解钉、手动图钉 |
 | `bionic_memory` | 记忆状态/检索/手动记忆/做梦/遗忘/确认/梦境缓存 |
 | `write_journal_entry` | 只记真正不想忘的瞬间，不写流水账 |
@@ -144,7 +155,7 @@ plugin_manager install_bundle <本目录>
 | `initialize_companion` | 首次初始化 / 修改名字、称呼、关系、语气与头像 |
 | `set_my_avatar` | 用户明确要求时更换头像/名字 |
 
-界面右下角「记忆」按钮打开监视器：潜意识 / 情景 / 习惯 / 本能 / 梦境 / 图谱 / 上下文。
+仅「永续记忆模式」会话显示右下角「记忆」监视器（潜意识 / 情景 / 习惯 / 本能 / 梦境 / 图谱 / 上下文）；标准会话不渲染、不轮询，切换后立即与头像一起清理。顶部状态条显示神经皮层在线版本、冷启动或中性灰「笔记模式」；潜意识页展示基础/融合情绪、潜状态活跃度和直觉倾向；梦境页可折叠查看 Neural REM 碰撞对与 NREM 结果；图谱页包含 Micro-MoE 分支概览和 held/提案提示。
 
 ## 配置
 
@@ -164,8 +175,91 @@ plugin_manager install_bundle <本目录>
 | `contextMetabolismEnabled` | `true` | 上下文代谢 |
 | `heartbeatEnabled` | `true` | 自主心跳 |
 | `heartbeatTickMs` | `300000` | 5 分钟检查一次 |
+| `neuralCortex` | 见下方 | 本地神经重排的启用、端点、超时与融合权重 |
 
 完整字段见 `lib/config.js`。
+
+`neuralCortex` 默认值：
+
+```json
+{
+  "enabled": true,
+  "endpoint": "http://127.0.0.1:18765",
+  "timeoutMs": 80,
+  "blendWeight": 0.7,
+  "trainTimeoutMs": 15000,
+  "dreamTimeoutMs": 5000,
+  "dreamOnTrain": true,
+  "minTrainBatch": 1,
+  "maxReplayLossRegression": 0.15,
+  "remNoiseScale": 0.15,
+  "remAlpha": 0.6,
+  "remMaxPairs": 3,
+  "remCandidateLimit": 100,
+  "pruneIdleDays": 30,
+  "pruneGateThreshold": 0.02,
+  "intuitionEnabled": true,
+  "intuitionTimeoutMs": 80,
+  "intuitionBlendWeight": 0.5,
+  "instinctTopK": 5,
+  "intuitionMinTrainBatch": 2,
+  "maxIntuitionLossRegression": 0.15,
+  "sleepLatentDecay": 0.35,
+  "sleepAfterglowWeight": 0.2
+}
+```
+
+`timeoutMs` 是单次 `/rerank` 的总预算；连续失败 3 次后客户端静默熔断 30 秒。训练与 REM 碰撞使用独立的 `trainTimeoutMs` / `dreamTimeoutMs`，偶发超时不会把在线重排熔断器打开；连接拒绝仍可作为服务下线的共享信号。`weights_version === 0`（或只扩张未训练）时，服务端返回 `cold_start: true`，Node 侧把本次有效融合权重降为 0，保持原版排序但仍记录召回快照和正负训练样本；首次 `/train` 成功后（版本 >= 1）才按 `blendWeight` 融合。
+
+## 神经伴生服务与睡眠巩固（v2.0）
+
+`neural-cortex/` 是可选增强组件：CPU 上的 **ExpandableMicroMoE** 由 `392→128→32→1` 主干和最多 4 个 `392→16→1` 微型专家分支组成，分支存在时由 392 维输入经单层 linear + softmax gate 加权汇总 logit。0 分支时完全绕过 gate，开销与单 MLP 一致。每个 checkpoint 自带 `arch` 拓扑元数据，支持不同分支数量之间的回滚。所有权重、快照、回放与训练缓冲只存在于 cortex 运行时目录，不写入项目仓库。
+
+```powershell
+# 首次安装（Windows；macOS/Linux 与 API 详情见 [neural-cortex/README.md](neural-cortex/README.md)）
+py -3 -m venv neural-cortex\.venv
+neural-cortex\.venv\Scripts\python.exe -m pip install -r neural-cortex\requirements.txt
+
+# 一站式自检、后台启动、状态与停止（Node.js，零新增 npm 依赖）
+npm run cortex:doctor
+npm run cortex:start
+npm run cortex:status
+npm run cortex:stop
+```
+
+`scripts/neural-cortex.mjs` 会自动探测 `BIONIC_PYTHON` → 仓库本地 `.venv` → 系统 Python（Windows 兜底 `py -3`），支持 `--cortex-dir`、`--host`、`--port`、`--python` 与 `--json`；也可以直接运行 `node scripts/neural-cortex.mjs <start|stop|status|doctor>`。默认读取 `<dataDir>/config.json` 中可选的 `neuralCortex.endpoint` 端口，否则为 `18765`。`start` 在后台分离启动 `server.py`，把 PID 与日志只写到 `<cortex-dir>/neural-cortex.pid` 与 `<cortex-dir>/neural-cortex.log`，并用带 `neural-cortex` 指纹（`ok`、`feature_dim`、`intuition`）的 `/health` 轮询就绪；如果端口被无关服务占用，不会误判为启动成功，也不会杀无关进程。`stop` 清理陈旧 PID、停止自己的进程。`doctor` 严格只读：不改目录、不建 SQLite、不触发迁移，只报告 Python/依赖/端口/文件完整性与 pending、held 样本数量。
+
+运行日志/快照不会进入仓库；`start` 生成的 `__pycache__` 也通过 `PYTHONDONTWRITEBYTECODE=1` 与 `-B` 避免写入。macOS/Linux 使用 `neural-cortex/.venv/bin/python`。
+
+服务提供 `GET /health`、`POST /rerank`、`POST /train`、`POST /rem-dream`、`POST /expand`、`POST /prune`、`POST /rollback`。`/expand` 用零初始化输出层和近乎关闭的 gate 增加分支，扩张前后输出差异 `< 1e-3`；单分支 6,305 参数，硬上限 `max_branches=4`。`/prune` 按 `branch_id` 删除分支并保存跨结构快照。`/train` 返回 `total_training_samples`、`replay_loss`、`replay_loss_before` 与 `expansion_suggested`；`/dream` 路径始终传 `allow_auto_expand:false`。
+
+`/dream` 现在按“神经 NREM 巩固 → REM 隐空间碰撞 → 原有文本 NREM/REM（批处理或两阶段）”执行。训练前记录 `weights_version`，训练后若 `replay_loss_after - replay_loss_before > maxReplayLossRegression`，立即 `/rollback` 并恢复训练前的 replay 快照；该批样本保持 `consumed_at=0` 但写入 `held_at/held_reason`，后续睡眠不再自动重训，供人工复核。普通失败、超时和不足 `minTrainBatch` 都保留为待训练。首次成功训练结束冷启动。神经碰撞只使用 192 维记忆向量切片计算原始相似度，结果作为 REM 素材注入两条梦境生成路径；`dreams.neural_rem` 与梦境 Markdown front matter 会追加轻量元数据，历史梦境文件格式不变。
+
+每场梦后，神经巩固记录会以原有 `telemetry.json` 的 `neural.last / neural.history` 保存。若返回 `expansion_suggested` 或某分支 `avg_gate_weight < pruneGateThreshold` 且静默超过 `pruneIdleDays`，只生成 `neural_branch_expand` / `neural_branch_prune` 待审提案（存于 `evolution_lab/proposals/`，同类未决提案去重）。`/evolve status` 会显示神经状态与待审提案；`/evolve approve <id>` 经 `/expand` 或 `/prune` 显式执行，前后健康快照与旧权重快照写入提案 manifest，并记入独立的 `meta-evolution.json.neural_history`。执行异常会尝试自动回滚；`/evolve rollback-neural` 可手动调用 `/rollback` 并把闭环记入 `neural_history`，不改变原有 `/evolve rollback` 对代码/参数进化的语义。**不会自动扩张或剪枝分支。** 完整协议与示例见 [neural-cortex/README.md](neural-cortex/README.md)。
+
+已确认的 v1.3.4 同步 API（`recall`、`renderContext`、`renderEphemeral`）保持不变；真实对话注入、`/memory recall` 和 `bionic_memory` 的 `recall` 动作改走异步神经路径。监视器状态接口 `GET /dsh-bionic-memory/state` 的 `neural_cortex` 字段会显示 `online / degraded / circuit_open / disabled`。
+
+### 神经直觉与语感（v2.0 第三步）
+
+每条真实对话在异步读取路径上构造固定 216 维输入：前 192 维是当前输入的词哈希向量，后 24 维是主脑心情、当前情绪、问句/感叹密度、纠偏/赞扬、熟稔度、上下文代谢水位、今日轮次、回复间隔、时段、语感统计、已习得用词镜像与好奇心钩子。`subconscious_intuition` 是唯一全局实例：`216 → Linear(64) → tanh → GRUCell(64)` 的状态 `h` 随每次在线 `step` 推进，`h` 持久化在 `intuition_state.json`。`affect_head` 输出 `valence`（tanh，范围 `-1..1`）和 `arousal / curiosity / sleepiness`（sigmoid）；`voice_head` 输出 `directness / warmth / playfulness / mirroring`（sigmoid）。所有输出都经过校验和裁剪再融合。权重回滚保留当前`h`；未来若结构维度变化则潜状态归零，但回滚不会重写当前 64 维 `h`。
+
+模型还通过 `instinct_proj(192→32)+instinct_fuse` 为候选本能逐条打分。学习信号完全来自**下一轮真实用户反应**：`neural_intuition_buffer`（SQLite 表，JSON 模式下同语义数组）保存上一轮特征、仅在观察到的维度上出现的 targets / target_weights、head weights 和该轮实际注入的本能 ID+特征。缺失维度保持 mask，不补 0。为避免弱标签只向正向坍缩，简短确认/指令且无追问时 `curiosity≈0.15`，非深夜/无疲惫词/快速回复时 `sleepiness≈0.1`，纠偏/严肃求助/明显负向时 `playfulness≈0.1`；这些低锚点用较小的逐维权重参与训练。真正模糊的轮次仍不标。`/dream` 的 NREM 阶段在等待样本达到 `intuitionMinTrainBatch` 后单独调用 `/intuition/train`（带 replay、时间顺序 BPTT 与全量 masked loss）；若 `replay_loss_after - replay_loss_before > maxIntuitionLossRegression`，立即 `/intuition/rollback`，该批样本 `held_at>0` 且 `held_reason="intuition_replay_regression"`，不随下一次睡眠重试。普通服务失败、超时、样本不足只保留待训练，不隔离。权重、快照、回放全部位于 cortex 目录，不写入仓库。
+
+冷启动或服务不可用时，动态提示、Top-K 重排和融合心情都为 0，异步上下文与 v1.3.4 原版一致。训练后，`intuitionBlendWeight` 只调制由 scratchpad 派生给上下文的显示心情和 `visual.js` 读取的 `neural_cortex.intuition.effective_mood`；**不写回 `scratchpad.json`**，所以不会破坏 Tier 1 前缀缓存。异步临时区会增加最多 3 行 `<neural_intuition_hint>`（自然语言软提示，不含原始分数）和按神经分数排序的 `<neural_instincts>` 紧凑焦点。焦点最多 `instinctTopK` 条（另有 `maxSkills` 上限）；`procedural_skills.md` 中带 `[核心]`/`[置顶]` 标题标记或 `- 核心：是` / `- 置顶：是` 的条目一定保留，镜像重写时这些标记会保留。Tier 1 中由 `compileDailyFrozenMemory` 生成的完整 `procedural_skills` 基线保持不动，动态区只放短标题，不重复完整规则。
+
+睡眠时 `/intuition/sleep` 先把全局潜状态乘 `sleepLatentDecay`；只有非冷启动且存在梦境余韵向量时才加 `sleepAfterglowWeight * tanh(input_proj([afterglow_vec192, 0×24]))`，复用主输入投影，没有单独的未训练投影层。冷启动只衰减，返回 `rem_afterglow_used:false`。步进超时与 `/rerank` 使用各自的独立预算和状态；直觉超时/失败只记录在 `last_intuition_*`，绝不打开或重置召回熔断器。`/evolve status`、`GET /state` 的 `neural_cortex.intuition` 与 `telemetry.json.neural.intuition` 可观察版本、冷启动、最近 step/dream、待训练数和融合心情；`/evolve rollback-intuition` 的回滚记录与召回历史同存于 `meta-evolution.json.neural_history`，`module:"intuition"`，不影响召回权重、快照、replay 或版本。
+
+### 隔离样本运维与状态输出
+
+被质量闸拒绝的召回/直觉样本保留 `consumed_at=0` 并写入 `held_at`、`held_reason`，默认不再进入自动训练。`/evolve status` 会显示「隔离神经样本：召回 N 条 · 直觉 N 条」，数量非零时提示处理命令；`GET /state` 的 `neural_cortex.held_recall_samples` / `held_intuition_samples` 同步暴露计数。`/evolve clear-held --release`（范围可为 `recall` / `intuition` / `all`）把 `held_at` 与 `held_reason` 清零、让样本回到待训练队列，下一次 `/dream` 重试；不带 `--release` 则永久删除对应隔离样本。`/init` 追加神经皮层在线/冷启动/笔记模式概览；`/memory` 追加当前召回模式（例如「神经融合生效中，权重 0.7」或「冷启动/降级，使用传统召回」）。
+
+### 从 v1.3.4 无损升级到 2.0.0
+
+1. 先备份默认目录（可选但推荐）；直接用新版 bundle 覆盖代码后重启/重载，不需要删数据目录。
+2. v1.3.4 的 `config.json`（即使没有 `neuralCortex`）、`procedural_skills.md`、`emergent_voice.json`、`scratchpad.json` 与旧梦境 Markdown **启动前后字节不变**；boot 只读，不会重写、迁移或重新序列化已有用户资产。
+3. 首次打开 SQLite 才会幂等创建 `neural_training_buffer` / `neural_intuition_buffer`，并给 `dreams` 补 `neural_rem` 列（默认空）；旧情景、`verbatim_vault`（FTS5）与旧梦境原文完整保留。
+4. **不安装 Python、没有 `.venv`、或没有启动神经服务都完全可用**：所有记忆/梦境/命令走纯笔记档案路径，UI 顶部显示中性灰「笔记模式 / Notes Mode」，不会报红。想启用神经增强时再按上面安装依赖并运行 `npm run cortex:doctor && npm run cortex:start`。
+5. 原 v1.3.4 同步 API（`recall`、`renderContext`、`renderEphemeral`）与旧测试断言保持兼容；新逻辑仅通过显式异步路径、可选服务与独立遥测接入。
 
 `config.json` 同时保存用户亲自设定的身份：
 
@@ -206,6 +300,16 @@ node test/vault-catalog-smoke.mjs
 node test/visual-smoke.mjs
 node test/dialogue-smoke.mjs
 node test/client-smoke.mjs
+node test/neural-fallback-smoke.mjs
+node test/neural-cortex-smoke.mjs
+node test/neural-dream-smoke.mjs
+node test/neural-governance-smoke.mjs
+node test/neural-intuition-smoke.mjs
+node test/v1-upgrade-smoke.mjs
+node test/neural-ops-smoke.mjs
+
+# 神经伴生服务自身单测（需先安装 neural-cortex 依赖）
+neural-cortex\.venv\Scripts\python.exe -m unittest discover -s neural-cortex\tests -p "test_*.py" -v
 ```
 
 测试只使用临时目录，结束后自动清理。
@@ -222,4 +326,4 @@ node test/client-smoke.mjs
 
 ## 版本
 
-当前 `1.3.4`。详细变更见 Git 历史与 `docs/INITIALIZATION.md`。
+当前包版本为 `2.0.0`。v2.0 神经记忆三步（NREM/REM 神经巩固、隐空间碰撞与分支进化治理、全局神经直觉/语感）与第四步收官（轻量 UI、双语、运维脚本、held 清理、启动只读升级验收）均已完成。变更摘要见 [CHANGELOG.md](CHANGELOG.md)，专项协议与 API 见 [neural-cortex/README.md](neural-cortex/README.md)。

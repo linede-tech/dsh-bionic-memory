@@ -1,6 +1,6 @@
 # 全局记忆与身份初始化说明
 
-适用版本：`dsh-bionic-memory@1.3.x`
+适用版本：`dsh-bionic-memory@2.0.0`
 
 全局根目录：
 
@@ -18,6 +18,12 @@ C:\Users\<you>\.dsh\bionic-soul\
 
 项目不内置预设角色：没有默认名字、性别、关系、人格或“小溯”。身份由用户首次初始化写入 `config.json`；初始化前系统只注入中性的 `<companion_setup>`，客户端显示已配置的头像但不显示名字。
 
+## v2.0 双轨分工与 v1.3.4 无损升级
+
+- **笔记档案库（事实源）**：SQLite 四层记忆 + 原话 FTS5、文本本能/语感/梦境、家底目录、生命日记。即使没有 Python、没有 `.venv`、没有启动神经服务也完整可用；所有记忆相关命令保持纯笔记路径，不报红。
+- **神经皮层（可选增强）**：`neural-cortex` 本地服务只做召回重排、REM 隐空间碰撞/分支治理与潜意识直觉。启动 `npm run cortex:doctor` / `npm run cortex:start` 即可；未启动时为中性灰「笔记模式 / Notes Mode」，不阻塞对话和 `/dream`，不会改写旧资产。
+- **从 1.3.4 升级**：直接更新 bundle 并重启/重载即可，不需迁移目录。启动阶段对已有 `config.json`、`procedural_skills.md`、`emergent_voice.json`、`scratchpad.json`、旧梦境 Markdown 与 Tier 0 **只读**；只在 SQLite 内幂等补齐新神经缓冲表和 `dreams.neural_rem` 列（旧记录默认空）。旧情景、FTS5 原话、旧梦境读取与 v1.3.4 同步 API 均保持兼容。是否安装 Python 是可选项，不影响纯笔记使用。
+
 ## 1. 什么时候初始化
 
 初始化是自动的，不需要手动运行脚本：
@@ -27,7 +33,7 @@ C:\Users\<you>\.dsh\bionic-soul\
 3. **用户完成身份初始化后**：`config.json` 写入 `initialized: true` 及用户给出的 `name` / `user_name` / `relationship` / `tone`；聊天里才开始显示名字与头像。
 4. **第一次真正 boot 记忆引擎时**（进入永续记忆模式、或在模式会话里触发工具/监视器）：
    - 创建 `cortex/memory_cortex.sqlite`，建三张核心表与兼容触发器；
-   - 创建 `soul/scratchpad.json`、`soul/emergent_voice.json`、`soul/procedural_skills.md`、`soul/dreams/`；
+   - **仅缺失时**创建 `soul/scratchpad.json`、`soul/emergent_voice.json`、`soul/procedural_skills.md`、`soul/dreams/`；已有文件启动阶段一律只读、不重写；
    - 若 `cache_blocks/tier1_daily_frozen.md` 不存在，先编译一个 seed；第一次 `/dream` 会覆盖为当日冻结区；
    - 刷新 `orchestrator/briefings/<id>.md`。
 5. **之后每轮对话**：同步白板、语感、本能与外部 agent 简报。
@@ -170,4 +176,3 @@ Rename-Item "$HOME\.dsh\bionic-soul" "bionic-soul.backup-$(Get-Date -Format yyyy
 - 当前 profile/工作区没有 `dsh-agent-orchestrator` 源码；通用桥梁文件已就绪，但无法修改那个插件自身的写入逻辑。
 - 标准会话不读写记忆；需要连续记忆时请使用「永续记忆模式」。
 - Tier 1 只在启动 seed 或 `/dream` 时重编译；白天不会逐轮改写静态前缀。
-

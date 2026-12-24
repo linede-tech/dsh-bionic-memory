@@ -13,6 +13,12 @@ node_modules/
 *.db
 *.db-wal
 *.db-shm
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.pt
+*.jsonl
+*.pid
 telemetry.json
 config.json
 meta-evolution.json
@@ -29,3 +35,9 @@ context-archive/
 .env
 .DS_Store
 Thumbs.db
+
+# Python sidecar development environment / bytecode
+__pycache__/
+*.py[cod]
+neural-cortex/.venv/
+neural-cortex/.pytest_cache/
