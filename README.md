@@ -2,6 +2,96 @@
 
 挂在 DeepSeek Harness 上的 Cordis 插件。在「永续记忆模式」里，模型拥有连续时间感，会遗忘、形成习惯、做梦、写日记，也能核对原话。
 
+## 系统总览
+
+```mermaid
+flowchart TB
+    subgraph HOST["1. 宿主自主托管与认知边界"]
+        SUP["NeuralSupervisor<br/>静默单飞拉起 · 心跳退避保活<br/>无 Python 自动降级纯笔记模式"]
+        BND["认知边界与脱敏体感<br/>Tier 0 约束 + autonomic_boundary<br/>bionic_memory status 纯语义摘要"]
+    end
+
+    subgraph ONLINE["2. 白天：在线双轨推理（单轮超时 ≤ 80ms）"]
+        IN["用户输入<br/>192 维向量 + 情绪提取"]
+        COARSE["SQLite 基准粗筛 Top-30<br/>构建 392 维候选特征"]
+        MOE["召回神经重排 POST /rerank<br/>ExpandableMicroMoE（主干 + ≤4 分支）"]
+        BLEND["双轨融合 Top-K（默认权重 0.7）<br/>冷启动 v0 / 降级自动归 0"]
+        INTU["直觉潜状态 POST /intuition/step<br/>216 维输入 → 64 维 GRU 全局状态 h_t"]
+        EXPR["直觉表达与心情联动<br/>派生心情 · ≤3 行软提示 · Top-K 焦点本能"]
+        LLM["主模型可见回复<br/>仅保留可见对话，过滤工具中间态"]
+    end
+
+    subgraph SAMPLE["3. 回合结算：免标注隐式反馈"]
+        REC["再巩固正负采样<br/>显式使用=1 / 同批未用非冷却=0<br/>→ neural_training_buffer"]
+        WEAK["下一轮弱监督采样<br/>情绪 / 纠偏 / 镜像 / 本能体现（含 Mask）<br/>→ neural_intuition_buffer"]
+    end
+
+    subgraph OFFLINE["4. 空闲与夜间：睡眠巩固、造梦与治理"]
+        SCHED{"互斥调度锁<br/>空闲心跳 vs /dream"}
+        NAP["后台微睡眠 runMicroNap<br/>冷启动空闲 5m / 日常 45m<br/>静默破冰 · 不写梦境不调主模型"]
+        NREM["NREM 增量训练<br/>POST /train & /intuition/train<br/>混合有界 Replay（超时 15s）"]
+        GATE{"质量验收闸门<br/>回放 Loss 恶化 ≤ 0.15？"}
+        ROLL["自动回滚权重 + Replay<br/>异常样本标 held_at 隔离"]
+        REM["REM 隐空间碰撞 POST /rem-dream<br/>32 维加噪插值 · 惩罚高原始余弦<br/>生成跨时空梦境"]
+        SLEEP["睡眠衰减与梦余韵<br/>POST /intuition/sleep<br/>h_t 衰减 0.35 + 复用投影注入余韵"]
+        GOV["分支进化治理 evolution_lab<br/>expand / prune 提案 → /evolve approve<br/>独立回滚 & clear-held"]
+    end
+
+    subgraph STORE["5. 双轨持久化底座（启动只读）"]
+        WT[("本地神经权重仓 cortex/<br/>neural_weights.pt / intuition_weights.pt<br/>独立快照 · Replay · intuition_state.json")]
+        ARC[("精确档案与可读笔记<br/>SQLite + FTS5 原话库 / 日记 / 梦境<br/>scratchpad / voice / skills / config")]
+    end
+
+    %% 托管与在线推理
+    SUP -.->|"托管 / 保活"| MOE
+    SUP -.->|"托管 / 保活"| INTU
+    IN --> COARSE
+    IN --> INTU
+    COARSE -->|"Top-30 + 392 维"| MOE
+    COARSE -->|"传统基准分"| BLEND
+    MOE -.->|"神经分（降级旁路）"| BLEND
+    INTU -.->|"v≥1 生效"| EXPR
+    BLEND --> LLM
+    EXPR --> LLM
+    BND --> LLM
+    ARC <-->|"按需核查原话 / 日记"| LLM
+
+    %% 回合隐式采样
+    LLM --> REC
+    LLM --> WEAK
+    REC --> SCHED
+    WEAK --> SCHED
+
+    %% 离线巩固、造梦与治理
+    SCHED -->|"空闲心跳"| NAP
+    NAP --> NREM
+    SCHED -->|"/dream"| NREM
+    NREM --> GATE
+    GATE -->|"否：回归超限"| ROLL
+    ROLL --> WT
+    GATE -->|"是：消费样本 / 破冰"| WT
+    GATE -->|"瓶颈 / 静默信号"| GOV
+    GOV -->|"审批生效"| WT
+    GATE -->|"/dream 路径（v≥1）"| REM
+    REM -->|"写入含 neural_rem 梦境"| ARC
+    REM -->|"余韵向量"| SLEEP
+    SLEEP -->|"更新 h_t 衔接次日"| INTU
+
+    classDef host fill:#EEF2FF,stroke:#4F46E5,color:#1E1B4B
+    classDef online fill:#ECFDF5,stroke:#059669,color:#064E3B
+    classDef sample fill:#FFFBEB,stroke:#D97706,color:#78350F
+    classDef offline fill:#F5F3FF,stroke:#7C3AED,color:#2E1065
+    classDef store fill:#F3F4F6,stroke:#4B5563,color:#111827
+    classDef warn fill:#FEF2F2,stroke:#DC2626,color:#7F1D1D
+
+    class SUP,BND host
+    class IN,COARSE,MOE,BLEND,INTU,EXPR,LLM online
+    class REC,WEAK sample
+    class SCHED,NAP,NREM,GATE,REM,SLEEP,GOV offline
+    class ROLL warn
+    class WT,ARC store
+```
+
 ## 快速开始
 
 将本目录作为 bundle 安装，然后重启或热重载 DSH：
